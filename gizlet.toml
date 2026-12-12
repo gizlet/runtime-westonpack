@@ -1,0 +1,23 @@
+id = "io.gizlet.runtime-westonpack"
+name = "Westonpack Runtime"
+version = "0.2.0"
+kind = "runtime"
+description = "Shared Weston + XWayland + westonwrap.sh ARM64 runtime for Gizlet OS PortMaster ports, linking Runtime 1 Mesa 26.2 Panfrost, EGL/GLES, GBM, DRM, ALSA, and glibc."
+color = "#1F6F8B"
+license = "MIT"
+runtime = 1
+
+[names]
+zh-CN = "Westonpack 运行时"
+
+[descriptions]
+zh-CN = "适用于 Gizlet OS PortMaster 移植游戏的共享 Weston + XWayland + westonwrap.sh ARM64 运行时，复用 Runtime 1 的 Mesa 26.2 Panfrost、EGL/GLES、GBM、DRM、ALSA 与 glibc。"
+
+[links]
+website = "https://github.com/gizlet/runtime-westonpack"
+
+[[packages]]
+target = "aarch64-unknown-linux-gnu"
+tier = "lite"
+rootfs = "runtime.sqfs"
+mount_names = ["weston_pkg_0.2.squashfs", "weston_pkg_0.3.squashfs", "weston.squashfs"]

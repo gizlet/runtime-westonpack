@@ -1,0 +1,11 @@
+exports_files(["LICENSE", "README.md", "gizlet.toml"], visibility = ["//visibility:public"])
+
+alias(
+    name = "runtime",
+    actual = "//runtime:runtime",
+)
+
+alias(
+    name = "weston_smoke_test",
+    actual = "//runtime:weston_smoke_test",
+)

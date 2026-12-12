@@ -1,0 +1,839 @@
+{
+ "architecture": "arm64",
+ "packages": [
+  {
+   "name": "debconf",
+   "path": "pool/main/d/debconf/debconf_1.5.92_all.deb",
+   "sha256": "cdee7273fe92dad870fa6c7e3a8aa5b4001a8ddeffccb0958e1607bf15879803",
+   "size": 122512,
+   "version": "1.5.92"
+  },
+  {
+   "name": "gcc-16-base",
+   "path": "pool/main/g/gcc-16/gcc-16-base_16.2.0-5_arm64.deb",
+   "sha256": "df7051b8f50c21fa0a4b8aaaee44752903df32fc76ffe9de55562799736182a2",
+   "size": 39924,
+   "version": "16.2.0-5"
+  },
+  {
+   "name": "libatomic1",
+   "path": "pool/main/g/gcc-16/libatomic1_16.2.0-5_arm64.deb",
+   "sha256": "b7a5198ed9f0847abf6d3947fd120d7ca1c2e69e69340cbc8a18fd0970826b2e",
+   "size": 9796,
+   "version": "16.2.0-5"
+  },
+  {
+   "name": "libaudit-common",
+   "path": "pool/main/a/audit/libaudit-common_4.2.1-1.3_all.deb",
+   "sha256": "2b2b6617a21788f1f3839d865cdee61ba85637c8c3130b2296fe6d1acd1c6640",
+   "size": 13436,
+   "version": "1:4.2.1-1.3"
+  },
+  {
+   "name": "libaudit1",
+   "path": "pool/main/a/audit/libaudit1_4.2.1-1.3_arm64.deb",
+   "sha256": "80999b8efbc9e8ea45a67c73a3f83e00c12d1d7d89aa97ccbfc3968fc73b3f70",
+   "size": 59752,
+   "version": "1:4.2.1-1.3"
+  },
+  {
+   "name": "libblkid1",
+   "path": "pool/main/u/util-linux/libblkid1_2.42.4-1_arm64.deb",
+   "sha256": "53ee740e15f0435ddfefc5a532208d0e984fcf1dcc6d19197211470c1ce32a61",
+   "size": 165704,
+   "version": "2.42.4-1"
+  },
+  {
+   "name": "libbrotli1",
+   "path": "pool/main/b/brotli/libbrotli1_1.2.1-1_arm64.deb",
+   "sha256": "0fc8626dbda2d204cbb26ec57985728169ceec97de4a828d6d065eb1505be096",
+   "size": 294464,
+   "version": "1.2.1-1"
+  },
+  {
+   "name": "libbz2-1.0",
+   "path": "pool/main/b/bzip2/libbz2-1.0_1.0.8-7_arm64.deb",
+   "sha256": "7d87a67ac37cc1bdd98214a78b3269eaada01a6ce2e76e141fd3ab04943adc1f",
+   "size": 36392,
+   "version": "1.0.8-7"
+  },
+  {
+   "name": "libc-gconv-modules-extra",
+   "path": "pool/main/g/glibc/libc-gconv-modules-extra_2.43-8_arm64.deb",
+   "sha256": "7061ba154355e8b6fce4b1b824b006fb98414a7ef810fab3054c40ae719c6ba6",
+   "size": 1130260,
+   "version": "2.43-8"
+  },
+  {
+   "name": "libc6",
+   "path": "pool/main/g/glibc/libc6_2.43-8_arm64.deb",
+   "sha256": "c13ea7c47147a34cc882d9821037bdf02c8bf3c28dfc0f27b01d8bbfba826b90",
+   "size": 1460940,
+   "version": "2.43-8"
+  },
+  {
+   "name": "libcairo2",
+   "path": "pool/main/c/cairo/libcairo2_1.18.6-1_arm64.deb",
+   "sha256": "9940fc46419570f3c112f991c9ec81fb3f85cbce1b38e00202cc15da6bd6135a",
+   "size": 582892,
+   "standalone": true,
+   "version": "1.18.6-1"
+  },
+  {
+   "name": "libcap-ng0",
+   "path": "pool/main/libc/libcap-ng/libcap-ng0_0.9.6-1+b1_arm64.deb",
+   "sha256": "7307bb77a0edf4c170942ff2cf8d4c68cd32e87ed898b304c21d2bf6edfe71e7",
+   "size": 18832,
+   "version": "0.9.6-1+b1"
+  },
+  {
+   "name": "libcom-err2",
+   "path": "pool/main/e/e2fsprogs/libcom-err2_1.47.4-1+b3_arm64.deb",
+   "sha256": "2fdb9932e6c83609ec2050f8b15b57b5f093924b0912c3bcd3c8c185cad8c17f",
+   "size": 19428,
+   "version": "1.47.4-1+b3"
+  },
+  {
+   "name": "libdatrie1",
+   "path": "pool/main/libd/libdatrie/libdatrie1_0.2.14-2_arm64.deb",
+   "sha256": "20d866aaab784c154da699dfdefafb6b1ac17c4efc4ebddfc29d07e6400fbb70",
+   "size": 38408,
+   "version": "0.2.14-2"
+  },
+  {
+   "name": "libdecor-0-0",
+   "path": "pool/main/libd/libdecor-0/libdecor-0-0_0.2.5-1+b1_arm64.deb",
+   "sha256": "e19d88e5b296fe3806c9f3efe63961ced2de7ebe035158020c7952e14fc3750c",
+   "size": 15464,
+   "version": "0.2.5-1+b1"
+  },
+  {
+   "name": "libdrm-common",
+   "path": "pool/main/libd/libdrm/libdrm-common_2.4.134-3_all.deb",
+   "sha256": "89127ee70fd643f0f1c1fe294bfda51315ea4e92234500211f9956351706363f",
+   "size": 7860,
+   "version": "2.4.134-3"
+  },
+  {
+   "name": "libdrm2",
+   "path": "pool/main/libd/libdrm/libdrm2_2.4.134-3_arm64.deb",
+   "sha256": "1df69d19f0b01148abbd589e80db5b4aa39bf4e0b9409ca1b3fa458acea2baa0",
+   "size": 37084,
+   "version": "2.4.134-3"
+  },
+  {
+   "name": "libei1",
+   "path": "pool/main/libe/libei/libei1_1.6.0-2_arm64.deb",
+   "sha256": "d7d98ba4e43530070398a16ea0d3675216990199e07bff75acf1571844484399",
+   "size": 41892,
+   "version": "1.6.0-2"
+  },
+  {
+   "name": "libepoxy0",
+   "path": "pool/main/libe/libepoxy/libepoxy0_1.5.10-2+b2_arm64.deb",
+   "sha256": "1405c46f90c12e32dff833cabb555400816cac89bc8708ae59e3fb37e06343a1",
+   "size": 201504,
+   "version": "1.5.10-2+b2"
+  },
+  {
+   "name": "libevdev2",
+   "path": "pool/main/libe/libevdev/libevdev2_1.14.0+dfsg-1_arm64.deb",
+   "sha256": "185466bc935daa4cdeff7026f2722476763d85e3ea85464263a4e8f443caa016",
+   "size": 30524,
+   "version": "1.14.0+dfsg-1"
+  },
+  {
+   "name": "libffi8",
+   "path": "pool/main/libf/libffi/libffi8_3.8.2-1_arm64.deb",
+   "sha256": "26d3b8b875b66ef32f9f0e9c6ef2d634ef863d6e9c8e4b6136f941d07ecdd762",
+   "size": 23880,
+   "version": "3.8.2-1"
+  },
+  {
+   "name": "libfontconfig1",
+   "path": "pool/main/f/fontconfig/libfontconfig1_2.17.1-5_arm64.deb",
+   "sha256": "a060fc66af0e596961062323435219b54b7a6c0eb629d0baf0b29512431c920f",
+   "size": 125280,
+   "standalone": true,
+   "version": "2.17.1-5"
+  },
+  {
+   "name": "libfontenc1",
+   "path": "pool/main/libf/libfontenc/libfontenc1_1.1.10-1_arm64.deb",
+   "sha256": "8608dfc02021caac01f78faf40452021ed88b23108ac6df6d341f17923288c1f",
+   "size": 22148,
+   "version": "1:1.1.10-1"
+  },
+  {
+   "name": "libfreetype6",
+   "path": "pool/main/f/freetype/libfreetype6_2.15.0+dfsg-1_arm64.deb",
+   "sha256": "3d709de16d409e0164b0d20453ad209f00035cf0435afb74dde23cd69d8cadaf",
+   "size": 488500,
+   "version": "2.15.0+dfsg-1"
+  },
+  {
+   "name": "libfribidi0",
+   "path": "pool/main/f/fribidi/libfribidi0_1.0.16-5+b1_arm64.deb",
+   "sha256": "88defb3c6c3edcef1010083fe225402446337df98e338170a6c7b3c9cdfcfcef",
+   "size": 26112,
+   "version": "1.0.16-5+b1"
+  },
+  {
+   "name": "libgcc-s1",
+   "path": "pool/main/g/gcc-16/libgcc-s1_16.2.0-5_arm64.deb",
+   "sha256": "a19f8e3a3d39a2ae016a924e9dbc327516be5004853246c44989f186561f827c",
+   "size": 53244,
+   "version": "16.2.0-5"
+  },
+  {
+   "name": "libgcrypt20",
+   "path": "pool/main/libg/libgcrypt20/libgcrypt20_1.12.4-2_arm64.deb",
+   "sha256": "1088e817d6ec9cb6f04077cd5e83d37fc4ca34e960e46a945a2b98b8afa0e947",
+   "size": 803592,
+   "version": "1.12.4-2"
+  },
+  {
+   "name": "libgl1",
+   "path": "pool/main/libg/libglvnd/libgl1_1.7.0-3+b1_arm64.deb",
+   "sha256": "92797ee237822c6d05f92f3bb8c4797d18303108a8c2bf00c5e53724c173b1ea",
+   "size": 88684,
+   "standalone": true,
+   "version": "1.7.0-3+b1"
+  },
+  {
+   "name": "libglib2.0-0t64",
+   "path": "pool/main/g/glib2.0/libglib2.0-0t64_2.90.1-2_arm64.deb",
+   "sha256": "c0edaf6213a459aa72d80c537b0444730787fc0ab942686dcf0cbfd661b7ef9d",
+   "size": 1438640,
+   "version": "2.90.1-2"
+  },
+  {
+   "name": "libglx-mesa0",
+   "path": "pool/main/m/mesa/libglx-mesa0_26.2.8-2_arm64.deb",
+   "sha256": "cc4e4bea0a76c13617db285a2a63ce4ce30dd083c779de2fc5f79c76098b4c8a",
+   "size": 112028,
+   "standalone": true,
+   "version": "26.2.8-2"
+  },
+  {
+   "name": "libglx0",
+   "path": "pool/main/libg/libglvnd/libglx0_1.7.0-3+b1_arm64.deb",
+   "sha256": "dda12f6ed6eb7aea17208ac4cd4126ff14c3bb81798cc201c184488bd6b40540",
+   "size": 30644,
+   "standalone": true,
+   "version": "1.7.0-3+b1"
+  },
+  {
+   "name": "libgpg-error0",
+   "path": "pool/main/libg/libgpg-error/libgpg-error0_1.61-5_arm64.deb",
+   "sha256": "abb24f860ff5c08fda163a083373a48fd965f948db034de94648dfc09caead55",
+   "size": 84796,
+   "version": "1.61-5"
+  },
+  {
+   "name": "libgraphite2-3",
+   "path": "pool/main/g/graphite2/libgraphite2-3_1.3.15-3_arm64.deb",
+   "sha256": "ffff99a843c922e87e1797e9a38e10ea8782b1786952226c8b4f42f77ed6a602",
+   "size": 69764,
+   "version": "1.3.15-3"
+  },
+  {
+   "name": "libgssapi-krb5-2",
+   "path": "pool/main/k/krb5/libgssapi-krb5-2_1.22.3-1_arm64.deb",
+   "sha256": "12fb4e88edbda06c573e8699274da53fcff4e8ac7dd73d8184af9590b84ddaee",
+   "size": 124428,
+   "version": "1.22.3-1"
+  },
+  {
+   "name": "libgudev-1.0-0",
+   "path": "pool/main/libg/libgudev/libgudev-1.0-0_238-7+b2_arm64.deb",
+   "sha256": "3f942708254b0f150f5ce3630c5d7ff830e34077c1d3b858b661df7de3dfc861",
+   "size": 13916,
+   "version": "238-7+b2"
+  },
+  {
+   "name": "libharfbuzz0b",
+   "path": "pool/main/h/harfbuzz/libharfbuzz0b_14.4.0+ds-1_arm64.deb",
+   "sha256": "08b46fcd29ffe1d5f79df4a4dd92b1c1320d4df31b5d535c856742619baf66b8",
+   "size": 492256,
+   "version": "14.4.0+ds-1"
+  },
+  {
+   "name": "libinput-bin",
+   "path": "pool/main/libi/libinput/libinput-bin_1.32.0-1_arm64.deb",
+   "sha256": "fbae40e18c942b8ddf94f5e940c939719bd50f01310f3f250629a913c4b0ccd4",
+   "size": 28604,
+   "version": "1.32.0-1"
+  },
+  {
+   "name": "libinput10",
+   "path": "pool/main/libi/libinput/libinput10_1.32.0-1_arm64.deb",
+   "sha256": "8d1ede834976d5f1c4fc731fb03269b612ae498df0fabbe1c18dcb4d436c128d",
+   "size": 143296,
+   "version": "1.32.0-1"
+  },
+  {
+   "name": "libjpeg62-turbo",
+   "path": "pool/main/libj/libjpeg-turbo/libjpeg62-turbo_3.1.3-4_arm64.deb",
+   "sha256": "e494cbc89f909d3f65c8f7013bcaba92456d2e9f9f09abecebba306a1bad0e16",
+   "size": 217496,
+   "version": "1:3.1.3-4"
+  },
+  {
+   "name": "libk5crypto3",
+   "path": "pool/main/k/krb5/libk5crypto3_1.22.3-1_arm64.deb",
+   "sha256": "0a660ed1f66df0bba7be671eb07460524112d7f926a348afb8cd9a86766df4ea",
+   "size": 75504,
+   "version": "1.22.3-1"
+  },
+  {
+   "name": "libkeyutils1",
+   "path": "pool/main/k/keyutils/libkeyutils1_1.6.3-6+b2_arm64.deb",
+   "sha256": "a8abebdab5bc9a9d2c3e1c28b81cf3a473ce62a334f318f0adced1ea29a6250b",
+   "size": 9444,
+   "version": "1.6.3-6+b2"
+  },
+  {
+   "name": "libkrb5-3",
+   "path": "pool/main/k/krb5/libkrb5-3_1.22.3-1_arm64.deb",
+   "sha256": "b42ce4b8802fe002729725bb630829f542bab060f577144b6dbe3bb99da0bf1a",
+   "size": 314396,
+   "version": "1.22.3-1"
+  },
+  {
+   "name": "libkrb5support0",
+   "path": "pool/main/k/krb5/libkrb5support0_1.22.3-1_arm64.deb",
+   "sha256": "8ff1b0ce50ff8746da82d94298f8e36fd444cb06d2ba2beb115c44b3dabf17ca",
+   "size": 31004,
+   "version": "1.22.3-1"
+  },
+  {
+   "name": "libmount1",
+   "path": "pool/main/u/util-linux/libmount1_2.42.4-1_arm64.deb",
+   "sha256": "75557252326f9a911a4a0b7f4ee99b61cb73d9a92a25b7c93dd8bab16373e048",
+   "size": 202288,
+   "version": "2.42.4-1"
+  },
+  {
+   "name": "libmtdev1t64",
+   "path": "pool/main/m/mtdev/libmtdev1t64_1.1.7-1+b2_arm64.deb",
+   "sha256": "80eadc967daf6b98b652b7613148cacdb5943a5e5e859eaecaaa929934b919f7",
+   "size": 22728,
+   "version": "1.1.7-1+b2"
+  },
+  {
+   "name": "liboeffis1",
+   "path": "pool/main/libe/libei/liboeffis1_1.6.0-2_arm64.deb",
+   "sha256": "5ac553355f6e92d5fcc9a162ccf2964f0273aed439a61e9c685103c400610f45",
+   "size": 12332,
+   "version": "1.6.0-2"
+  },
+  {
+   "name": "libopengl0",
+   "path": "pool/main/libg/libglvnd/libopengl0_1.7.0-3+b1_arm64.deb",
+   "sha256": "92a1a79b0f4be8497aff88204cfc3380941b3ad964f65af50ecb6c1c9d219843",
+   "size": 31188,
+   "standalone": true,
+   "version": "1.7.0-3+b1"
+  },
+  {
+   "name": "libpam0g",
+   "path": "pool/main/p/pam/libpam0g_1.7.0-8_arm64.deb",
+   "sha256": "8c3bf4a232a87b245dc4f6c72609db51c28e1435435382efdd92d2837fb9dfb9",
+   "size": 65116,
+   "version": "1.7.0-8"
+  },
+  {
+   "name": "libpango-1.0-0",
+   "path": "pool/main/p/pango1.0/libpango-1.0-0_1.58.2-1_arm64.deb",
+   "sha256": "8d35ebebd3cd87320fbe14d61d73f418b2e0d14dc97dbd57acb953a6dce9de07",
+   "size": 212396,
+   "standalone": true,
+   "version": "1.58.2-1"
+  },
+  {
+   "name": "libpangocairo-1.0-0",
+   "path": "pool/main/p/pango1.0/libpangocairo-1.0-0_1.58.2-1_arm64.deb",
+   "sha256": "4d4a0f1a70fdd6226ffad0ff4ec4be022ae5f86a6ed2b97eed6f827c68df10d9",
+   "size": 31780,
+   "standalone": true,
+   "version": "1.58.2-1"
+  },
+  {
+   "name": "libpangoft2-1.0-0",
+   "path": "pool/main/p/pango1.0/libpangoft2-1.0-0_1.58.2-1_arm64.deb",
+   "sha256": "88718f8db3872e966797ef090725ec37e4f7bff1b12cfff752ea04d2b467c7d8",
+   "size": 49920,
+   "standalone": true,
+   "version": "1.58.2-1"
+  },
+  {
+   "name": "libpcre2-8-0",
+   "path": "pool/main/p/pcre2/libpcre2-8-0_10.49-1_arm64.deb",
+   "sha256": "3af37b066fb2b6ff7c6cc37c33f5144fa97650030b1b191cb082a93e0c5a5f8a",
+   "size": 267540,
+   "version": "10.49-1"
+  },
+  {
+   "name": "libpixman-1-0",
+   "path": "pool/main/p/pixman/libpixman-1-0_0.46.4-1+b2_arm64.deb",
+   "sha256": "8c12115a885dfda259721decaa9f130d35076fa00a98cec816ee3a70d09fceb3",
+   "size": 173436,
+   "version": "0.46.4-1+b2"
+  },
+  {
+   "name": "libpng16-16t64",
+   "path": "pool/main/libp/libpng1.6/libpng16-16t64_1.6.59-1_arm64.deb",
+   "sha256": "ce774653bdd2fc0b284d7c98f61c2ec84605d660e0f6d528979e961a71b5c241",
+   "size": 276464,
+   "version": "1.6.59-1"
+  },
+  {
+   "name": "libseat1",
+   "path": "pool/main/s/seatd/libseat1_0.9.3-2_arm64.deb",
+   "sha256": "1aec9aa08ff754a0e8d21be5207496440849e608cebc12e741c57e91b77130ea",
+   "size": 26360,
+   "version": "0.9.3-2"
+  },
+  {
+   "name": "libselinux1",
+   "path": "pool/main/libs/libselinux/libselinux1_3.11-2.1+b1_arm64.deb",
+   "sha256": "69096c93ae439c34892f94a023aff6f944e5f1e4003c11b83558319a39444f02",
+   "size": 82064,
+   "version": "3.11-2.1+b1"
+  },
+  {
+   "name": "libssl3t64",
+   "path": "pool/main/o/openssl/libssl3t64_3.6.5-2_arm64.deb",
+   "sha256": "353ca6ba18197a02d4503765604089b6c5312bfb51fb0df66e26776c8c5856a7",
+   "size": 2798132,
+   "version": "3.6.5-2"
+  },
+  {
+   "name": "libsystemd0",
+   "path": "pool/main/s/systemd/libsystemd0_262.2-1_arm64.deb",
+   "sha256": "bb762bfd4c54ee135c9d186d978413f772611e61b8b2809ceeb93eb57bd747e7",
+   "size": 431608,
+   "version": "262.2-1"
+  },
+  {
+   "name": "libthai-data",
+   "path": "pool/main/libt/libthai/libthai-data_0.1.30-3_all.deb",
+   "sha256": "3581d94e52bf6b07611c7da8e32ed6e23d4406bbcac7b4aa5fd2013bd50ea0fa",
+   "size": 171672,
+   "version": "0.1.30-3"
+  },
+  {
+   "name": "libthai0",
+   "path": "pool/main/libt/libthai/libthai0_0.1.30-3_arm64.deb",
+   "sha256": "cee7dbb7082361a66398ecfdb791655c8764d851341ee6d9a7cf9d59c04c69bf",
+   "size": 50580,
+   "version": "0.1.30-3"
+  },
+  {
+   "name": "libtirpc-common",
+   "path": "pool/main/libt/libtirpc/libtirpc-common_1.3.7+ds-1_all.deb",
+   "sha256": "5b59ea5cc2fbbaccd9bc4e286a545d0cc8ea14d52b9ca0cd73b3b1fb78b1d385",
+   "size": 10040,
+   "version": "1.3.7+ds-1"
+  },
+  {
+   "name": "libtirpc3t64",
+   "path": "pool/main/libt/libtirpc/libtirpc3t64_1.3.7+ds-1_arm64.deb",
+   "sha256": "6c89ff129e1d6be4e2cab26000f578ea87e6fb4ca3d4389d9b199dad931f43a6",
+   "size": 76580,
+   "version": "1.3.7+ds-1"
+  },
+  {
+   "name": "libudev1",
+   "path": "pool/main/s/systemd/libudev1_262.2-1_arm64.deb",
+   "sha256": "7305fce5f6a797f596b3353c0b99e8f9458059766941cb42dcbc04f96c834fec",
+   "size": 130780,
+   "version": "262.2-1"
+  },
+  {
+   "name": "libwacom-common",
+   "path": "pool/main/libw/libwacom/libwacom-common_2.20.0-1_all.deb",
+   "sha256": "18676203b1e9bcbc56001ce7d8ab2daae67b966c7fdec38e75e2e72ab7969a13",
+   "size": 119084,
+   "version": "2.20.0-1"
+  },
+  {
+   "name": "libwacom9",
+   "path": "pool/main/libw/libwacom/libwacom9_2.20.0-1_arm64.deb",
+   "sha256": "be07bf445cd7bb4de88f2a75eecb89bab60710328e15200cc9a4f50092890fc8",
+   "size": 24376,
+   "version": "2.20.0-1"
+  },
+  {
+   "name": "libwayland-client0",
+   "path": "pool/main/w/wayland/libwayland-client0_1.26.0-1_arm64.deb",
+   "sha256": "e074f9f761d79b29cf331b0a8bd726651e0760cc61012fc31db22df56a5f009e",
+   "size": 27812,
+   "version": "1.26.0-1"
+  },
+  {
+   "name": "libwayland-cursor0",
+   "path": "pool/main/w/wayland/libwayland-cursor0_1.26.0-1_arm64.deb",
+   "sha256": "9c30b03da57786ca5722a7f0fd28e4700a46dab2f3db0b594bf49f55b4153598",
+   "size": 11512,
+   "version": "1.26.0-1"
+  },
+  {
+   "name": "libwayland-egl1",
+   "path": "pool/main/w/wayland/libwayland-egl1_1.26.0-1_arm64.deb",
+   "sha256": "cc5c696c29f95bd34c56cac2c04555cfc4528b368cc6f12393418c177dd180bc",
+   "size": 5824,
+   "version": "1.26.0-1"
+  },
+  {
+   "name": "libwayland-server0",
+   "path": "pool/main/w/wayland/libwayland-server0_1.26.0-1_arm64.deb",
+   "sha256": "0044e695c781228f17e620abd9821fa255a855a6c77d0031f20005ddb8bac715",
+   "size": 34980,
+   "version": "1.26.0-1"
+  },
+  {
+   "name": "libweston-16-0",
+   "path": "pool/main/w/weston/libweston-16-0_16.0.2-1_arm64.deb",
+   "sha256": "aa71a64279a9776b50453240b417d4ec05bed95017d7d5a48a422cc4aa280ccf",
+   "size": 442844,
+   "standalone": true,
+   "version": "16.0.2-1"
+  },
+  {
+   "name": "libx11-6",
+   "path": "pool/main/libx/libx11/libx11-6_1.8.14-1_arm64.deb",
+   "sha256": "51c2ad982f79bd5f871f5314ea94b30e232dc3dcb5950eb43028d55e0890886c",
+   "size": 800724,
+   "version": "2:1.8.14-1"
+  },
+  {
+   "name": "libx11-data",
+   "path": "pool/main/libx/libx11/libx11-data_1.8.14-1_all.deb",
+   "sha256": "4e9d56e61e5eca504179adf0fe32aed8bce39dc2d112049a80387f6c1e1cb66b",
+   "size": 348828,
+   "version": "2:1.8.14-1"
+  },
+  {
+   "name": "libx11-xcb1",
+   "path": "pool/main/libx/libx11/libx11-xcb1_1.8.14-1_arm64.deb",
+   "sha256": "ad026b765c7cd831d602613b2b0ddcee4088793162e32825b805f9cf1addf13f",
+   "size": 252320,
+   "version": "2:1.8.14-1"
+  },
+  {
+   "name": "libxau6",
+   "path": "pool/main/libx/libxau/libxau6_1.0.11-1+b2_arm64.deb",
+   "sha256": "19fedd999557072f06b95493e66be33bed4c460a976e812f031190db3d848827",
+   "size": 20808,
+   "version": "1:1.0.11-1+b2"
+  },
+  {
+   "name": "libxcb-composite0",
+   "path": "pool/main/libx/libxcb/libxcb-composite0_1.17.0-2+b2_arm64.deb",
+   "sha256": "37f18f6e5bf708bca278890f138057e3a5b63c7ceb62c089fb3c19d022336a09",
+   "size": 104968,
+   "version": "1.17.0-2+b2"
+  },
+  {
+   "name": "libxcb-glx0",
+   "path": "pool/main/libx/libxcb/libxcb-glx0_1.17.0-2+b2_arm64.deb",
+   "sha256": "c1edc90cd10e7e086de22a031a0b78530a1dd1225f849de1398bcf48e849291f",
+   "size": 122172,
+   "version": "1.17.0-2+b2"
+  },
+  {
+   "name": "libxcb-icccm4",
+   "path": "pool/main/x/xcb-util-wm/libxcb-icccm4_0.4.2-1+b2_arm64.deb",
+   "sha256": "22a717eb4f4d6532a512a17c84fda0e14ab845af83e3e5c27be9090d060f18a4",
+   "size": 27516,
+   "version": "0.4.2-1+b2"
+  },
+  {
+   "name": "libxcb-image0",
+   "path": "pool/main/x/xcb-util-image/libxcb-image0_0.4.0-2+b3_arm64.deb",
+   "sha256": "a2a54310614de84c0f4ac54acec6943573388b351b66543e7f1b31586ee863b6",
+   "size": 21832,
+   "version": "0.4.0-2+b3"
+  },
+  {
+   "name": "libxcb-keysyms1",
+   "path": "pool/main/x/xcb-util-keysyms/libxcb-keysyms1_0.4.1-1+b2_arm64.deb",
+   "sha256": "9534a2e7dcfa6e66917f0916716526919dd5172f6624d9467563471d89178418",
+   "size": 17104,
+   "version": "0.4.1-1+b2"
+  },
+  {
+   "name": "libxcb-render-util0",
+   "path": "pool/main/x/xcb-util-renderutil/libxcb-render-util0_0.3.10-1+b2_arm64.deb",
+   "sha256": "78479c0385aecbd220b8d362a3095d7ee17d7e91544da384cf4f885b04ab6cd9",
+   "size": 18680,
+   "version": "0.3.10-1+b2"
+  },
+  {
+   "name": "libxcb-render0",
+   "path": "pool/main/libx/libxcb/libxcb-render0_1.17.0-2+b2_arm64.deb",
+   "sha256": "95fd720eebdaa16c953408891e44eafba54aa13a64f5b0eef48fb0addfd2bf36",
+   "size": 114716,
+   "version": "1.17.0-2+b2"
+  },
+  {
+   "name": "libxcb-shape0",
+   "path": "pool/main/libx/libxcb/libxcb-shape0_1.17.0-2+b2_arm64.deb",
+   "sha256": "43a18a04b91f43314f2255b2d8d6a2170d5c64f1954821176534d00148e0ecc7",
+   "size": 105720,
+   "version": "1.17.0-2+b2"
+  },
+  {
+   "name": "libxcb-shm0",
+   "path": "pool/main/libx/libxcb/libxcb-shm0_1.17.0-2+b2_arm64.deb",
+   "sha256": "a877402b2aeef44fc4a97a503f9e3775ca3ef7ea499e3a60eaeae4b6c9238fac",
+   "size": 105372,
+   "version": "1.17.0-2+b2"
+  },
+  {
+   "name": "libxcb-util1",
+   "path": "pool/main/x/xcb-util/libxcb-util1_0.4.1-1+b2_arm64.deb",
+   "sha256": "595389ba549b71d35598f65ce78fa91f65841f61f56cbd2a3010b933ea923e35",
+   "size": 23756,
+   "version": "0.4.1-1+b2"
+  },
+  {
+   "name": "libxcb-xinput0",
+   "path": "pool/main/libx/libxcb/libxcb-xinput0_1.17.0-2+b2_arm64.deb",
+   "sha256": "b340512e3921284749d40f7eebe4972a096e93205ab867cf0d23b519ffe2658d",
+   "size": 129244,
+   "version": "1.17.0-2+b2"
+  },
+  {
+   "name": "libxcb-xkb1",
+   "path": "pool/main/libx/libxcb/libxcb-xkb1_1.17.0-2+b2_arm64.deb",
+   "sha256": "6028853d1b805703a7e8a6ed6b845d38e388656ed4e0c646dedc8e8d0d0f4fc1",
+   "size": 128172,
+   "version": "1.17.0-2+b2"
+  },
+  {
+   "name": "libxcb1",
+   "path": "pool/main/libx/libxcb/libxcb1_1.17.0-2+b2_arm64.deb",
+   "sha256": "65da730d6bb5e167ba2e391990a62b4a52b5f9ebdb837f8578f0962b7bcf37f8",
+   "size": 142272,
+   "version": "1.17.0-2+b2"
+  },
+  {
+   "name": "libxcomposite1",
+   "path": "pool/main/libx/libxcomposite/libxcomposite1_0.4.6-1+b2_arm64.deb",
+   "sha256": "fc88bb1648c46469127b45d0a11d9ae9a44ad8c2baf086aaf76bae3c9d6f05a7",
+   "size": 16772,
+   "version": "1:0.4.6-1+b2"
+  },
+  {
+   "name": "libxcursor1",
+   "path": "pool/main/libx/libxcursor/libxcursor1_1.2.3-1+b2_arm64.deb",
+   "sha256": "33de6289905f14301eb7bb03cd7d81cb55007259e1d2db75d63cfd79d577f17e",
+   "size": 39340,
+   "version": "1:1.2.3-1+b2"
+  },
+  {
+   "name": "libxcvt0",
+   "path": "pool/main/libx/libxcvt/libxcvt0_0.1.3-1+b2_arm64.deb",
+   "sha256": "3296bfda4a24ad0e4cbc052f9840479166076eec7529d7d3651f9c07eff84fe8",
+   "size": 5796,
+   "version": "0.1.3-1+b2"
+  },
+  {
+   "name": "libxdamage1",
+   "path": "pool/main/libx/libxdamage/libxdamage1_1.1.7-1+b1_arm64.deb",
+   "sha256": "f591576f2ff4e75527ba8dff1b496f717b93f5ab2515f7ffbb3011aca27e0c81",
+   "size": 16456,
+   "version": "1:1.1.7-1+b1"
+  },
+  {
+   "name": "libxdmcp6",
+   "path": "pool/main/libx/libxdmcp/libxdmcp6_1.1.5-2+b1_arm64.deb",
+   "sha256": "422afbf863c6a592d49582bcad5e96c474372dc9596885204a8390275bdf7ab9",
+   "size": 28228,
+   "version": "1:1.1.5-2+b1"
+  },
+  {
+   "name": "libxext6",
+   "path": "pool/main/libx/libxext/libxext6_1.3.4-1+b4_arm64.deb",
+   "sha256": "cf4196f69041c6cee2c3b162e4237108ad7a2f8c11987f5970ae3884c7d30a6c",
+   "size": 49044,
+   "version": "2:1.3.4-1+b4"
+  },
+  {
+   "name": "libxfixes3",
+   "path": "pool/main/libx/libxfixes/libxfixes3_6.0.0-2+b5_arm64.deb",
+   "sha256": "063888619588a7f277ba99dbff615fe1b27dca349960fcac5b43f85e6e1bc72f",
+   "size": 20364,
+   "version": "1:6.0.0-2+b5"
+  },
+  {
+   "name": "libxfont2",
+   "path": "pool/main/libx/libxfont/libxfont2_2.0.10-1_arm64.deb",
+   "sha256": "c7f75168f639d0e78a21241bd132d8539975b4c69bf7fdd535d7b0077e181ce9",
+   "size": 124568,
+   "version": "1:2.0.10-1"
+  },
+  {
+   "name": "libxi6",
+   "path": "pool/main/libx/libxi/libxi6_1.8.4-1_arm64.deb",
+   "sha256": "bd3c574475d2c44e5e2745475708d51c12acefa97aa74f4593dff21fbacecad3",
+   "size": 88768,
+   "version": "2:1.8.4-1"
+  },
+  {
+   "name": "libxinerama1",
+   "path": "pool/main/libx/libxinerama/libxinerama1_1.1.4-3+b5_arm64.deb",
+   "sha256": "d12d609f71dc44e1fe3cc64681bda798687982111c79d8f5b3a96be448e04688",
+   "size": 15988,
+   "version": "2:1.1.4-3+b5"
+  },
+  {
+   "name": "libxkbcommon-x11-0",
+   "path": "pool/main/libx/libxkbcommon/libxkbcommon-x11-0_1.13.1-1_arm64.deb",
+   "sha256": "23965453418a9d937ce88743be7568d37d8a722b3780dac33aebf39b6a29bd07",
+   "size": 19732,
+   "version": "1.13.1-1"
+  },
+  {
+   "name": "libxkbcommon0",
+   "path": "pool/main/libx/libxkbcommon/libxkbcommon0_1.13.1-1_arm64.deb",
+   "sha256": "4a124636e1acaab46b288f4b659f3eb0107402037cdd97f75d631d7641a688e8",
+   "size": 136032,
+   "version": "1.13.1-1"
+  },
+  {
+   "name": "libxkbfile1",
+   "path": "pool/main/libx/libxkbfile/libxkbfile1_1.1.0-1+b5_arm64.deb",
+   "sha256": "3a21d08b31694b03937fbf68172c86de53ec24918930af225cba317d673f1c0d",
+   "size": 71220,
+   "version": "1:1.1.0-1+b5"
+  },
+  {
+   "name": "libxrandr2",
+   "path": "pool/main/libx/libxrandr/libxrandr2_1.5.4-1+b4_arm64.deb",
+   "sha256": "b2c5039ea618598a21a5280ee08c5e94deefbd04d61b746b73e87f99b6cef675",
+   "size": 35572,
+   "version": "2:1.5.4-1+b4"
+  },
+  {
+   "name": "libxrender1",
+   "path": "pool/main/libx/libxrender/libxrender1_0.9.13-1_arm64.deb",
+   "sha256": "e89d28896e6a224d45482358b7b475e23e9ab4eaa7ba09ce79b333d83ea2671e",
+   "size": 26808,
+   "version": "1:0.9.13-1"
+  },
+  {
+   "name": "libxss1",
+   "path": "pool/main/libx/libxss/libxss1_1.2.3-1+b4_arm64.deb",
+   "sha256": "c9cdb34041754ec0eea5b21152832a3f501f0737efbe6f6c0f70164376842e8b",
+   "size": 16956,
+   "version": "1:1.2.3-1+b4"
+  },
+  {
+   "name": "libxtst6",
+   "path": "pool/main/libx/libxtst/libxtst6_1.2.6-1_arm64.deb",
+   "sha256": "1e5280f1b121ed3cb53f984b7fe60fcf6bb29be0231a3dced5739c62a2980718",
+   "size": 25704,
+   "version": "2:1.2.6-1"
+  },
+  {
+   "name": "libxxf86vm1",
+   "path": "pool/main/libx/libxxf86vm/libxxf86vm1_1.1.4-2+b1_arm64.deb",
+   "sha256": "a317f2483180310a11eef155c1b0c963854ef17537bd406919d4fd580ee0d651",
+   "size": 19792,
+   "version": "1:1.1.4-2+b1"
+  },
+  {
+   "name": "libzstd1",
+   "path": "pool/main/libz/libzstd/libzstd1_1.6.0+dfsg-0.4_arm64.deb",
+   "sha256": "c18653d268b9c9e642d88cc0afbd2fdacd8d940a4a86bf2545244a5157f0a3f1",
+   "size": 294752,
+   "version": "1.6.0+dfsg-0.4"
+  },
+  {
+   "name": "lsb-base",
+   "path": "pool/main/l/lsb/lsb-base_11.6_all.deb",
+   "sha256": "f8bedd167280e76636df3a1bc023cd2906d458916c1af4c1d7912c5b971fc642",
+   "size": 4584,
+   "version": "11.6"
+  },
+  {
+   "name": "openssl-provider-legacy",
+   "path": "pool/main/o/openssl/openssl-provider-legacy_3.6.5-2_arm64.deb",
+   "sha256": "cc04c19d2ab57b16b5abc0471bea6109a2136e41c41c8b6b0098430610f8a602",
+   "size": 324816,
+   "version": "3.6.5-2"
+  },
+  {
+   "name": "seatd",
+   "path": "pool/main/s/seatd/seatd_0.9.3-2_arm64.deb",
+   "sha256": "8ab3c77298eff9618ab9348eb546bf7959d4fc473178f5d9771ea09436bc8234",
+   "size": 25608,
+   "version": "0.9.3-2"
+  },
+  {
+   "name": "sysvinit-utils",
+   "path": "pool/main/s/sysvinit/sysvinit-utils_3.18-2_arm64.deb",
+   "sha256": "daaedd5c234814904cd848c6bcb58e9b6294a752c59e8f62859ac45788b1bd1c",
+   "size": 29548,
+   "version": "3.18-2"
+  },
+  {
+   "name": "wayland-utils",
+   "path": "pool/main/w/wayland-utils/wayland-utils_1.3.0-1+b1_arm64.deb",
+   "sha256": "8a1b6153429079098e186f9541b06a525d457a2a9a6bbfb16e7d79554c5b7c6e",
+   "size": 20920,
+   "version": "1.3.0-1+b1"
+  },
+  {
+   "name": "weston",
+   "path": "pool/main/w/weston/weston_16.0.2-1_arm64.deb",
+   "sha256": "c5393369f6da17eb058c03c8464a1a4918f580613225e42449f4928aaa2b6f7b",
+   "size": 945440,
+   "standalone": true,
+   "version": "16.0.2-1"
+  },
+  {
+   "name": "x11-common",
+   "path": "pool/main/x/xorg/x11-common_7.7+26_all.deb",
+   "sha256": "f87c8913ba89bf843c5cd31758aef96177122ce6307f327cd868c416f5008015",
+   "size": 216876,
+   "version": "1:7.7+26"
+  },
+  {
+   "name": "x11-xkb-utils",
+   "path": "pool/main/x/x11-xkb-utils/x11-xkb-utils_7.7+9+b1_arm64.deb",
+   "sha256": "b1e1ec042a1b32ea8acb697537b389c5a749bc0281961a6725375b40251f82dc",
+   "size": 149364,
+   "standalone": true,
+   "version": "7.7+9+b1"
+  },
+  {
+   "name": "xkb-data",
+   "path": "pool/main/x/xkeyboard-config/xkb-data_2.48-1_all.deb",
+   "sha256": "b3b59c1c304c50739f3a8f9589e08d0e1427a0de98dd132d2607ed7a62d31cb9",
+   "size": 840784,
+   "version": "2.48-1"
+  },
+  {
+   "name": "xwayland",
+   "path": "pool/main/x/xwayland/xwayland_24.1.15-1_arm64.deb",
+   "sha256": "e120c0d39a62553d30d3393980f09566f53355659d71e2832c2550ca1a910cab",
+   "size": 825308,
+   "standalone": true,
+   "version": "2:24.1.15-1"
+  },
+  {
+   "name": "zlib1g",
+   "path": "pool/main/z/zlib/zlib1g_1.3.dfsg+really1.3.2-4_arm64.deb",
+   "sha256": "aaf9e8cfc7d86771144c660d544806c886a5ae406f97bd50b62588a0718229ab",
+   "size": 88096,
+   "version": "1:1.3.dfsg+really1.3.2-4"
+  }
+ ],
+ "snapshot": "20261208T000000Z",
+ "suite": "forky"
+}
