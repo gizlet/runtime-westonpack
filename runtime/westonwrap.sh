@@ -188,36 +188,115 @@ list_descendants() {
     done
 }
 
+is_alive_non_zombie() {
+    _p=$1
+    kill -0 "$_p" 2>/dev/null || return 1
+    if [ -r "/proc/$_p/stat" ]; then
+        _st=$(cat "/proc/$_p/stat" 2>/dev/null) || return 1
+        _after=${_st##*) }
+        case "$_after" in
+            Z*|X*|x*) return 1 ;;
+        esac
+    fi
+    return 0
+}
+
+add_unique_pid() {
+    _list=$1
+    _cand=$2
+    case "$_cand" in
+        ""|*[!0-9]*) printf '%s' "$_list"; return 0 ;;
+    esac
+    case " $_list " in
+        *" $_cand "*) printf '%s' "$_list" ;;
+        *) printf '%s' "${_list:+$_list }$_cand" ;;
+    esac
+}
+
+collect_tree_into() {
+    _acc=$1
+    shift
+    for _seed in "$@"; do
+        _acc=$(add_unique_pid "$_acc" "$_seed")
+        for _d in $(list_descendants "$_seed" 2>/dev/null || true); do
+            _acc=$(add_unique_pid "$_acc" "$_d")
+        done
+    done
+    printf '%s' "$_acc"
+}
+
 terminate_pid_tree() {
     _root=$1
+    _pgid=${2:-}
     [ -n "$_root" ] || return 0
     case "$_root" in
         *[!0-9]*) return 0 ;;
     esac
 
-    _targets=$(list_descendants "$_root" 2>/dev/null || true)
-    for _p in $_targets "$_root"; do
+    # Snapshot the entire descendant tree BEFORE signaling so children that
+    # ignore SIGTERM and get reparented when their parent exits stay tracked
+    # through SIGKILL escalation.
+    _tracked=$(collect_tree_into "" "$_root")
+
+    if [ -n "$_pgid" ]; then
+        kill -TERM -"$_pgid" 2>/dev/null || true
+    fi
+    for _p in $_tracked; do
         kill -TERM "$_p" 2>/dev/null || true
     done
 
     _i=0
     while [ "$_i" -lt 40 ]; do
         _alive=0
-        _cur=$(list_descendants "$_root" 2>/dev/null || true)
-        for _p in $_cur "$_root"; do
-            if kill -0 "$_p" 2>/dev/null; then
+        # Also sweep any newly forked descendants of still-live tracked PIDs.
+        _live=""
+        for _p in $_tracked; do
+            if is_alive_non_zombie "$_p"; then
                 _alive=1
-                break
+                _live="${_live:+$_live }$_p"
             fi
         done
+        if [ -n "$_live" ]; then
+            # shellcheck disable=SC2086
+            _tracked=$(collect_tree_into "$_tracked" $_live)
+        fi
+        if [ "$_alive" -eq 0 ] && [ -n "$_pgid" ] && kill -0 -"$_pgid" 2>/dev/null; then
+            _alive=1
+        fi
         [ "$_alive" -eq 0 ] && break
         sleep 0.05
         _i=$((_i + 1))
     done
 
-    _survivors=$(list_descendants "$_root" 2>/dev/null || true)
-    for _p in $_survivors "$_root"; do
+    # Escalate to SIGKILL for the dedicated process group and every tracked PID
+    # (including any reparented descendants that ignored SIGTERM).
+    if [ -n "$_pgid" ]; then
+        kill -KILL -"$_pgid" 2>/dev/null || true
+    fi
+    for _p in $_tracked; do
+        if is_alive_non_zombie "$_p"; then
+            _tracked=$(collect_tree_into "$_tracked" "$_p")
+        fi
+    done
+    for _p in $_tracked; do
         kill -KILL "$_p" 2>/dev/null || true
+    done
+
+    _j=0
+    while [ "$_j" -lt 20 ]; do
+        _still=0
+        for _p in $_tracked; do
+            if is_alive_non_zombie "$_p"; then
+                _still=1
+                break
+            fi
+        done
+        if [ "$_still" -eq 0 ] && [ -n "$_pgid" ] && kill -0 -"$_pgid" 2>/dev/null; then
+            _still=1
+        fi
+        [ "$_still" -eq 0 ] && break
+        sleep 0.05
+        _j=$((_j + 1))
     done
     wait "$_root" 2>/dev/null || true
 }
@@ -235,10 +314,15 @@ cleanup_state_dir() {
     for _pf in "$_sdir"/session-*/weston.pid "$_sdir"/active.pid; do
         [ -f "$_pf" ] || continue
         _pid=$(cat "$_pf" 2>/dev/null || true)
-        if [ -n "$_pid" ] && is_weston_pid "$_pid"; then
-            terminate_pid_tree "$_pid"
+        _pgid=""
+        _pg_file="${_pf%.pid}.pgid"
+        if [ -f "$_pg_file" ]; then
+            _pgid=$(cat "$_pg_file" 2>/dev/null || true)
         fi
-        rm -f "$_pf"
+        if [ -n "$_pid" ] && is_weston_pid "$_pid"; then
+            terminate_pid_tree "$_pid" "$_pgid"
+        fi
+        rm -f "$_pf" "$_pg_file"
     done
 
     for _sess in "$_sdir"/session-*; do
@@ -498,7 +582,9 @@ fi
 } > "$SESSION_INI"
 
 WESTON_PID=""
+WESTON_PGID=""
 APP_PID=""
+APP_PGID=""
 KEEP_RUNNING=0
 EXIT_CODE=0
 
@@ -509,17 +595,17 @@ cleanup_on_exit() {
         exit "$_saved"
     fi
     if [ -n "$APP_PID" ]; then
-        terminate_pid_tree "$APP_PID"
+        terminate_pid_tree "$APP_PID" "$APP_PGID"
     fi
     if [ -n "$WESTON_PID" ]; then
-        terminate_pid_tree "$WESTON_PID"
+        terminate_pid_tree "$WESTON_PID" "$WESTON_PGID"
     fi
     rm -f "$XDG_RUNTIME_DIR/$WAYLAND_SOCKET" "$XDG_RUNTIME_DIR/$WAYLAND_SOCKET.lock"
     rm -rf "$SESSION_DIR"
     if [ -f "$STATE_DIR/active.pid" ]; then
         _active=$(cat "$STATE_DIR/active.pid" 2>/dev/null || true)
         if [ "$_active" = "$WESTON_PID" ]; then
-            rm -f "$STATE_DIR/active.pid" "$STATE_DIR/active.env"
+            rm -f "$STATE_DIR/active.pid" "$STATE_DIR/active.pgid" "$STATE_DIR/active.env"
         fi
     fi
     exit "$_saved"
@@ -536,12 +622,35 @@ trap 'on_signal 1' HUP
 trap 'on_signal 2' INT
 trap 'on_signal 15' TERM
 
+has_drm_device() {
+    for _card in /dev/dri/card*; do
+        if [ -c "$_card" ]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 has_accessible_drm() {
     for _card in /dev/dri/card*; do
         if [ -c "$_card" ] && [ -r "$_card" ] && [ -w "$_card" ]; then
             return 0
         fi
     done
+    return 1
+}
+
+has_accessible_seatd() {
+    _sock="${SEATD_SOCK:-/run/seatd.sock}"
+    [ -S "$_sock" ] && [ -w "$_sock" ]
+}
+
+should_try_drm() {
+    has_accessible_drm && return 0
+    has_accessible_seatd && return 0
+    if has_drm_device && [ -n "${LIBSEAT_BACKEND:-}" ] && [ "${LIBSEAT_BACKEND:-}" != "noop" ]; then
+        return 0
+    fi
     return 1
 }
 
@@ -605,8 +714,13 @@ start_weston_once() {
     _xdg_cache="${XDG_CACHE_HOME:-$XDG_RUNTIME_DIR/cache}"
     mkdir -p "$_xdg_cache" 2>/dev/null || true
 
+    _setsid_prefix=""
+    if command -v setsid >/dev/null 2>&1; then
+        _setsid_prefix="setsid"
+    fi
+
     if [ -n "$RT1_LOADER" ]; then
-        env \
+        $_setsid_prefix env \
             LD_LIBRARY_PATH="$WESTON_LD_PATH" \
             WESTON_MODULE_MAP="$MODULE_MAP" \
             WESTON_DATA_DIR="$WESTON_DIR/usr/share/weston" \
@@ -626,7 +740,7 @@ start_weston_once() {
             VK_DRIVER_FILES="$_vk_files" \
             "$RT1_LOADER" --library-path "$WESTON_LD_PATH" "$WESTON_BIN" "$@" >"$SESSION_DIR/weston.stderr.log" 2>&1 &
     else
-        env \
+        $_setsid_prefix env \
             LD_LIBRARY_PATH="$WESTON_LD_PATH" \
             WESTON_MODULE_MAP="$MODULE_MAP" \
             WESTON_DATA_DIR="$WESTON_DIR/usr/share/weston" \
@@ -647,15 +761,22 @@ start_weston_once() {
             "$WESTON_BIN" "$@" >"$SESSION_DIR/weston.stderr.log" 2>&1 &
     fi
     WESTON_PID=$!
+    WESTON_PGID=""
+    if [ -n "$_setsid_prefix" ]; then
+        WESTON_PGID=$WESTON_PID
+        printf '%s\n' "$WESTON_PGID" > "$SESSION_DIR/weston.pgid"
+        printf '%s\n' "$WESTON_PGID" > "$STATE_DIR/active.pgid"
+    fi
     printf '%s\n' "$WESTON_PID" > "$SESSION_DIR/weston.pid"
     printf '%s\n' "$WESTON_PID" > "$STATE_DIR/active.pid"
 
     # Wait for the Wayland socket to come up (up to 10s).
     _i=0
     while [ "$_i" -lt 200 ]; do
-        if ! kill -0 "$WESTON_PID" 2>/dev/null; then
+        if ! is_alive_non_zombie "$WESTON_PID"; then
             wait "$WESTON_PID" 2>/dev/null || true
             WESTON_PID=""
+            WESTON_PGID=""
             return 1
         fi
         if [ -S "$XDG_RUNTIME_DIR/$WAYLAND_SOCKET" ]; then
@@ -666,8 +787,9 @@ start_weston_once() {
     done
 
     if [ ! -S "$XDG_RUNTIME_DIR/$WAYLAND_SOCKET" ]; then
-        terminate_pid_tree "$WESTON_PID"
+        terminate_pid_tree "$WESTON_PID" "$WESTON_PGID"
         WESTON_PID=""
+        WESTON_PGID=""
         return 1
     fi
 
@@ -683,8 +805,9 @@ start_weston_once() {
                     break
                 fi
             fi
-            if ! kill -0 "$WESTON_PID" 2>/dev/null; then
+            if ! is_alive_non_zombie "$WESTON_PID"; then
                 WESTON_PID=""
+                WESTON_PGID=""
                 return 1
             fi
             sleep 0.05
@@ -699,12 +822,12 @@ ALLOW_HEADLESS_FALLBACK="${WESTONWRAP_HEADLESS_FALLBACK:-0}"
 EFF_BACKEND="$BACKEND"
 if [ "$EFF_BACKEND" = "auto" ]; then
     ALLOW_HEADLESS_FALLBACK=1
-    if has_accessible_drm; then
+    if should_try_drm; then
         EFF_BACKEND="drm"
     else
         EFF_BACKEND="headless"
     fi
-elif [ "$EFF_BACKEND" = "drm" ] && ! has_accessible_drm; then
+elif [ "$EFF_BACKEND" = "drm" ] && ! should_try_drm; then
     ALLOW_HEADLESS_FALLBACK=1
 fi
 
@@ -712,7 +835,7 @@ STARTED=0
 if [ "$EFF_BACKEND" = "drm" ]; then
     if [ -n "${LIBSEAT_BACKEND:-}" ]; then
         _seat_candidates="$LIBSEAT_BACKEND"
-    elif [ -S "${SEATD_SOCK:-/run/seatd.sock}" ] && [ -w "${SEATD_SOCK:-/run/seatd.sock}" ]; then
+    elif has_accessible_seatd; then
         _seat_candidates="seatd builtin noop"
     else
         _seat_candidates="builtin noop"
@@ -822,7 +945,12 @@ else
     APP_LD_LIBRARY_PATH="$_app_mid"
 fi
 
-# Run the wrapped command in a child process and wait on it so signals trigger our trap.
+# Run the wrapped command in its own process group (when setsid is available)
+# and wait on it so signals trigger our trap and clean up the entire app tree.
+_app_setsid=""
+if command -v setsid >/dev/null 2>&1; then
+    _app_setsid="setsid"
+fi
 (
     export XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR"
     export WAYLAND_DISPLAY="$WAYLAND_SOCKET"
@@ -849,14 +977,24 @@ fi
     [ -n "$APP_MESA_OVERRIDE" ] && export MESA_LOADER_DRIVER_OVERRIDE="$APP_MESA_OVERRIDE"
     [ -n "$APP_LIBGL_ES" ] && export LIBGL_ES="$APP_LIBGL_ES"
     [ -n "$APP_LIBGL_FB" ] && export LIBGL_FB="$APP_LIBGL_FB"
-    exec env "$@"
+    exec $_app_setsid env "$@"
 ) &
 APP_PID=$!
+if [ -n "$_app_setsid" ]; then
+    APP_PGID=$APP_PID
+fi
 
 set +e
 wait "$APP_PID"
 EXIT_CODE=$?
 set -e
+# Clean up any surviving background children spawned by the wrapped app
+# (for example, a SIGTERM-ignoring child reparented after the parent exited)
+# before clearing APP_PID.
+if [ -n "$APP_PGID" ]; then
+    terminate_pid_tree "$APP_PID" "$APP_PGID"
+fi
 APP_PID=""
+APP_PGID=""
 
 exit "$EXIT_CODE"

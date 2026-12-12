@@ -513,4 +513,117 @@ set -e
 [ "$sig_rc" -ne 0 ] || { echo "FAIL: expected non-zero exit after SIGTERM" >&2; exit 1; }
 assert_no_lingering_procs "after SIGTERM"
 
+echo "=== 9. SIGTERM-ignoring reparented descendant (including setsid escape) is killed cleanly ==="
+orphan_pid_file="$save_dir/orphan-ign.pid"
+orphan_ready="$save_dir/orphan-ready"
+rm -f "$orphan_pid_file" "$orphan_ready"
+orphan_parent="$work/orphan-parent.py"
+cat > "$orphan_parent" <<'PY'
+import os, pathlib, signal, sys, time
+
+pid_file, ready_file = sys.argv[1], sys.argv[2]
+child_pid = os.fork()
+if child_pid == 0:
+    # Escape parent's process group AND ignore SIGTERM so only cumulative
+    # descendant tracking + SIGKILL escalation can guarantee zero orphans.
+    os.setsid()
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    pathlib.Path(pid_file).write_text(f"{os.getpid()}\n", encoding="utf-8")
+    pathlib.Path(ready_file).write_text("ready\n", encoding="utf-8")
+    time.sleep(60)
+    os._exit(0)
+
+# Parent exits immediately on SIGTERM (reparenting the SIGTERM-ignoring child to PID 1).
+signal.signal(signal.SIGTERM, lambda *_: os._exit(0))
+time.sleep(60)
+PY
+chmod 0755 "$orphan_parent"
+
+env -i \
+    PATH="/usr/sbin:/usr/bin:/sbin:/bin" \
+    GIZLET_RUNTIME_1="$rt1" \
+    GIZLET_SAVE_DIR="$save_dir" \
+    python3 -c '
+import ctypes, os, sys
+os.setgroups([]); os.setgid(20001); os.setuid(20001)
+assert ctypes.CDLL(None, use_errno=True).prctl(38, 1, 0, 0, 0) == 0
+os.execvp(sys.argv[1], sys.argv[1:])
+' "$rootfs/westonwrap.sh" headless noop kiosk system python3 "$orphan_parent" "$orphan_pid_file" "$orphan_ready" &
+orphan_wrap_pid=$!
+
+i=0
+while [ "$i" -lt 200 ]; do
+    [ -f "$orphan_ready" ] && break
+    kill -0 "$orphan_wrap_pid" 2>/dev/null || { echo "FAIL: orphan test wrapper exited early" >&2; exit 1; }
+    sleep 0.05
+    i=$((i + 1))
+done
+[ -f "$orphan_ready" ] || { echo "FAIL: orphan child never became ready" >&2; kill -KILL "$orphan_wrap_pid" 2>/dev/null || true; exit 1; }
+
+orphan_child_pid=$(cat "$orphan_pid_file")
+kill -0 "$orphan_child_pid" 2>/dev/null || { echo "FAIL: orphan child not alive before SIGTERM" >&2; exit 1; }
+
+kill -TERM "$orphan_wrap_pid"
+set +e
+wait "$orphan_wrap_pid"
+set -e
+
+if kill -0 "$orphan_child_pid" 2>/dev/null; then
+    echo "FAIL: SIGTERM-ignoring reparented child pid=$orphan_child_pid survived cleanup!" >&2
+    kill -KILL "$orphan_child_pid" 2>/dev/null || true
+    exit 1
+fi
+assert_no_lingering_procs "after SIGTERM-ignoring reparented descendant"
+echo "Reparented SIGTERM-ignoring descendant cleanup OK (pid=$orphan_child_pid terminated)"
+
+echo "=== 10. auto mode attempts DRM via accessible seatd socket before headless fallback ==="
+seatd_sock="$save_dir/mock-seatd.sock"
+seatd_stderr="$save_dir/seatd-auto.stderr"
+rm -f "$seatd_sock" "$seatd_stderr"
+python3 - "$seatd_sock" "$rootfs" "$rt1" "$save_dir" "$seatd_stderr" <<'PY'
+import ctypes, os, socket, subprocess, sys
+
+sock_path, rootfs, rt1, save_dir, stderr_path = sys.argv[1:6]
+srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+srv.bind(sock_path)
+srv.listen(4)
+os.chown(sock_path, 20001, 20001)
+os.chmod(sock_path, 0o600)
+
+def drop_privs():
+    os.setgroups([])
+    os.setgid(20001)
+    os.setuid(20001)
+    assert ctypes.CDLL(None, use_errno=True).prctl(38, 1, 0, 0, 0) == 0
+
+try:
+    res = subprocess.run(
+        [
+            os.path.join(rootfs, "westonwrap.sh"),
+            "auto", "auto", "kiosk", "system",
+            "/bin/sh", "-c", 'test -n "$WAYLAND_DISPLAY" && test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"',
+        ],
+        env={
+            "PATH": "/usr/sbin:/usr/bin:/sbin:/bin",
+            "GIZLET_RUNTIME_1": rt1,
+            "GIZLET_SAVE_DIR": save_dir,
+            "SEATD_SOCK": sock_path,
+        },
+        preexec_fn=drop_privs,
+        capture_output=True,
+        text=True,
+    )
+finally:
+    srv.close()
+    if os.path.exists(sock_path):
+        os.unlink(sock_path)
+
+assert res.returncode == 0, f"auto seatd fallback failed: rc={res.returncode}\n{res.stderr}"
+assert "DRM backend unavailable; falling back to headless backend" in res.stderr, (
+    f"expected auto mode to attempt DRM first when SEATD_SOCK is accessible; got stderr:\n{res.stderr}"
+)
+print("auto seatd->DRM->headless fallback probe OK")
+PY
+assert_no_lingering_procs "after auto seatd probe"
+
 echo "smoke_weston.sh: all checks passed"
