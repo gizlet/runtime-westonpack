@@ -1,0 +1,76 @@
+load("@gizlet_os//devops/bazel/debian:defs.bzl", "debian_rootfs")
+load(
+    "//bazel:runtime.bzl",
+    "forky_sysroot",
+    "krun_vm_test",
+    "runtime1_fixture",
+    "weston_runtime_sqfs",
+)
+
+package(default_visibility = ["//visibility:public"])
+
+debian_rootfs(
+    name = "bookworm-root",
+    bootstrap_busybox = "@bookworm//:bootstrap/bin/busybox",
+    debs = "@bookworm//:debs",
+)
+
+forky_sysroot(
+    name = "forky-test-root",
+    debs = "@forky_test//:debs",
+    out = "forky-test-root.sqfs",
+    root = ":bookworm-root",
+    suite = "forky",
+)
+
+weston_runtime_sqfs(
+    name = "runtime",
+    debs = "@forky_weston//:debs",
+    standalone_debs = "@forky_weston//:standalone_debs",
+    fonts_conf = ":fonts.conf",
+    license = "//:LICENSE",
+    meta_out = "runtime-meta.json",
+    out = "runtime.sqfs",
+    root = ":forky-test-root",
+    script = ":package_weston.sh",
+    weston_ini = ":weston.ini",
+    westonwrap = ":westonwrap.sh",
+)
+
+filegroup(
+    name = "runtime-sqfs",
+    srcs = [":runtime"],
+    output_group = "sqfs",
+)
+
+filegroup(
+    name = "runtime-meta",
+    srcs = [":runtime"],
+    output_group = "meta",
+)
+
+runtime1_fixture(
+    name = "runtime1-fixture",
+    debs = "@forky_runtime1//:debs",
+    out = "runtime1-fixture.tar.gz",
+    root = ":forky-test-root",
+)
+
+krun_vm_test(
+    name = "weston_smoke_test",
+    cpus = 4,
+    data = [
+        ":runtime-sqfs",
+        ":runtime-meta",
+        ":runtime1-fixture",
+    ],
+    guest_args = [
+        "$(rootpath :runtime-sqfs)",
+        "$(rootpath :runtime1-fixture)",
+        "$(rootpath :runtime-meta)",
+    ],
+    mem = 4096,
+    root = ":forky-test-root",
+    size = "medium",
+    src = "smoke_weston.sh",
+)

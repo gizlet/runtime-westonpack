@@ -1,0 +1,24 @@
+{
+ "snapshot": "20261208T000000Z",
+ "suite": "forky",
+ "architecture": "arm64",
+ "packages": [
+  "bash",
+  "binutils",
+  "coreutils",
+  "findutils",
+  "grep",
+  "gzip",
+  "procps",
+  "python3",
+  "sed",
+  "squashfs-tools",
+  "tar",
+  "util-linux",
+  "xz-utils"
+ ],
+ "prefer": {
+  "awk": "mawk"
+ },
+ "exclude": []
+}
