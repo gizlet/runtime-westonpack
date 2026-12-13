@@ -1,6 +1,6 @@
 id = "io.gizlet.runtime-westonpack"
 name = "Westonpack Runtime"
-version = "0.2.0"
+version = "0.2.1"
 kind = "runtime"
 description = "Shared Weston + XWayland + westonwrap.sh ARM64 runtime for Gizlet OS PortMaster ports, linking Runtime 1 Mesa 26.2 Panfrost, EGL/GLES, GBM, DRM, ALSA, and glibc."
 color = "#1F6F8B"

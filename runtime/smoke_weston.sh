@@ -30,6 +30,7 @@ chmod -R a+rX,go-w "$rootfs" "$rt1"
 
 echo "=== 1. Checking forbidden Runtime 1 system libraries and invariants ==="
 forbidden=$(find "$rootfs" \( \( -type f -o -type l \) \( \
+    -name 'libpng16.so*' -o -name 'libfreetype.so*' -o -name 'libjpeg.so*' -o \
     -name 'libc.so*' -o -name 'ld-linux-aarch64.so*' -o \
     -name 'libm.so*' -o -name 'libmvec.so*' -o -name 'libpthread.so*' -o \
     -name 'libdl.so*' -o -name 'librt.so*' -o -name 'libresolv.so*' -o \
@@ -135,6 +136,8 @@ if failures:
 
 # Spot-check that Runtime 1 supplies Mesa/DRM/EGL/GLES/GBM/gallium/glibc.
 for rel, expected_libs in [
+    ("usr/lib/aarch64-linux-gnu/libcairo.so.2", ("libpng16.so.16", "libfreetype.so.6")),
+    ("usr/lib/aarch64-linux-gnu/libweston-16/headless-backend.so", ("libjpeg.so.62",)),
     ("usr/lib/aarch64-linux-gnu/libweston-16/gl-renderer.so", ("libEGL.so.1", "libGLESv2.so.2", "libgbm.so.1")),
     ("usr/lib/aarch64-linux-gnu/libweston-16/drm-backend.so", ("libdrm.so.2", "libgbm.so.1", "libudev.so.1")),
     ("usr/lib/aarch64-linux-gnu/libGLX_mesa.so.0", ("libgallium-26.2.8-2.so", "libdrm.so.2")),

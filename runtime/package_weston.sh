@@ -65,9 +65,11 @@ SKIP_PACKAGES = {
     "libelf1t64",
     "libexpat1",
     "libffi8",
+    "libfreetype6",
     "libglib2.0-0t64",
     "libgssapi-krb5-2",
     "libgudev-1.0-0",
+    "libjpeg62-turbo",
     "libk5crypto3",
     "libkeyutils1",
     "libkrb5-3",
@@ -75,6 +77,7 @@ SKIP_PACKAGES = {
     "libmd0",
     "libmount1",
     "libpcre2-8-0",
+    "libpng16-16t64",
     "libselinux1",
     "libsensors-config",
     "libsensors5",
@@ -256,6 +259,7 @@ chmod -R u-s,g-s "$rootfs"
 
 # Verify zero forbidden Runtime 1 system libraries exist in runtime.sqfs.
 forbidden=$(find "$rootfs" \( \( -type f -o -type l \) \( \
+    -name 'libpng16.so*' -o -name 'libfreetype.so*' -o -name 'libjpeg.so*' -o \
     -name 'libc.so*' -o -name 'ld-linux-aarch64.so*' -o \
     -name 'libm.so*' -o -name 'libmvec.so*' -o -name 'libpthread.so*' -o \
     -name 'libdl.so*' -o -name 'librt.so*' -o -name 'libresolv.so*' -o \
