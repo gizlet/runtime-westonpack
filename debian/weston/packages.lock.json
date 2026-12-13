@@ -273,13 +273,6 @@
    "version": "1.32.0-1"
   },
   {
-   "name": "libjpeg62-turbo",
-   "path": "pool/main/libj/libjpeg-turbo/libjpeg62-turbo_3.1.3-4_arm64.deb",
-   "sha256": "e494cbc89f909d3f65c8f7013bcaba92456d2e9f9f09abecebba306a1bad0e16",
-   "size": 217496,
-   "version": "1:3.1.3-4"
-  },
-  {
    "name": "libk5crypto3",
    "path": "pool/main/k/krb5/libk5crypto3_1.22.3-1_arm64.deb",
    "sha256": "0a660ed1f66df0bba7be671eb07460524112d7f926a348afb8cd9a86766df4ea",

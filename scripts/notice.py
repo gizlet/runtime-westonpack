@@ -41,6 +41,8 @@ def main() -> None:
         "",
         "## Runtime 1 alignment & excluded libraries",
         "",
+        "Runtime 1 supplies `libfreetype6`, `libjpeg62-turbo`, `libpng16-16t64`.",
+        "",
         "`runtime.sqfs` excludes `libc6`, `ld-linux-aarch64.so.1`, `libstdc++6`, `libgcc_s`,",
         "Mesa core/EGL/GLES/GBM/DRM/Gallium/DRI/LLVM (`libEGL*`, `libGLES*`, `libGLdispatch*`,",
         "`libgbm*`, `libdrm*`, `libgallium*`, `libLLVM*`, `dri/*`, `gbm/*`, `libvulkan*`),",
@@ -90,6 +92,9 @@ def main() -> None:
     baseline = (
         "libc6",
         "libdrm2",
+        "libfreetype6",
+        "libjpeg62-turbo",
+        "libpng16-16t64",
         "libegl1",
         "libegl-mesa0",
         "libgbm1",

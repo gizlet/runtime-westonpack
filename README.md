@@ -4,6 +4,8 @@ Shared lightweight **Weston + XWayland + `westonwrap.sh`** ARM64 runtime (`io.gi
 
 Built with **Bazel + `@gizlet_os`** (`debian_rootfs` + `krun_action`) against Debian `forky` arm64 snapshot `20261208T000000Z`, matching Gizlet OS `Runtime 1` Mesa 26.2 Panfrost and glibc 2.43.
 
+This revision requires Runtime 1 from Gizlet OS v0.11.9 or later, providing `libjpeg.so.62`, `libpng16.so.16` and `libfreetype.so.6` ([Gizlet OS #217](https://github.com/gizlet/os/pull/217)). Update the system runtime before installing this revision on an older card. The ARM64 smoke test loads the shared libraries from the Runtime 1 fixture.
+
 ## Highlights
 
 - **Schema 3 `kind = "runtime"`** with `runtime = 1` and PortMaster mount aliases:
