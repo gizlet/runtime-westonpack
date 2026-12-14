@@ -62,7 +62,6 @@
   "libgl1",
   "libglx-mesa0",
   "libglx0",
-  "libopengl0",
   "libpango-1.0-0",
   "libpangocairo-1.0-0",
   "libpangoft2-1.0-0",

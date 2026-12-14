@@ -275,6 +275,13 @@
    "version": "2.42.4-1"
   },
   {
+   "name": "libopengl0",
+   "path": "pool/main/libg/libglvnd/libopengl0_1.7.0-3+b1_arm64.deb",
+   "sha256": "92a1a79b0f4be8497aff88204cfc3380941b3ad964f65af50ecb6c1c9d219843",
+   "size": 31188,
+   "version": "1.7.0-3+b1"
+  },
+  {
    "name": "libpcre2-8-0",
    "path": "pool/main/p/pcre2/libpcre2-8-0_10.49-1_arm64.deb",
    "sha256": "3af37b066fb2b6ff7c6cc37c33f5144fa97650030b1b191cb082a93e0c5a5f8a",

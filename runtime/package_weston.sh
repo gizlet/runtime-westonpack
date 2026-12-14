@@ -14,7 +14,7 @@ mkdir -p "$rootfs"
 
 # Unpack only non-Runtime-1 Debian packages (keeping libx11-6 / libx11-data /
 # libx11-xcb1 for PortMaster X11 compatibility and X11 locale/XErrorDB data,
-# and libgl1 / libglx0 / libglx-mesa0 / libopengl0 which are absent from
+# and libgl1 / libglx0 / libglx-mesa0 which are absent from
 # Runtime 1 and bridge XWayland/GLX directly to Runtime 1's libgallium-26.2.8-2.so).
 python3 - "$rootfs" /tmp/sources.list /tmp/unpacked.pkgs <<'PY'
 import pathlib, subprocess, sys
@@ -76,6 +76,7 @@ SKIP_PACKAGES = {
     "libkrb5support0",
     "libmd0",
     "libmount1",
+    "libopengl0",
     "libpcre2-8-0",
     "libpng16-16t64",
     "libselinux1",
@@ -259,7 +260,7 @@ chmod -R u-s,g-s "$rootfs"
 
 # Verify zero forbidden Runtime 1 system libraries exist in runtime.sqfs.
 forbidden=$(find "$rootfs" \( \( -type f -o -type l \) \( \
-    -name 'libpng16.so*' -o -name 'libfreetype.so*' -o -name 'libjpeg.so*' -o \
+    -name 'libOpenGL.so*' -o -name 'libpng16.so*' -o -name 'libfreetype.so*' -o -name 'libjpeg.so*' -o \
     -name 'libc.so*' -o -name 'ld-linux-aarch64.so*' -o \
     -name 'libm.so*' -o -name 'libmvec.so*' -o -name 'libpthread.so*' -o \
     -name 'libdl.so*' -o -name 'librt.so*' -o -name 'libresolv.so*' -o \

@@ -322,14 +322,6 @@
    "version": "1.6.0-2"
   },
   {
-   "name": "libopengl0",
-   "path": "pool/main/libg/libglvnd/libopengl0_1.7.0-3+b1_arm64.deb",
-   "sha256": "92a1a79b0f4be8497aff88204cfc3380941b3ad964f65af50ecb6c1c9d219843",
-   "size": 31188,
-   "standalone": true,
-   "version": "1.7.0-3+b1"
-  },
-  {
    "name": "libpam0g",
    "path": "pool/main/p/pam/libpam0g_1.7.0-8_arm64.deb",
    "sha256": "8c3bf4a232a87b245dc4f6c72609db51c28e1435435382efdd92d2837fb9dfb9",

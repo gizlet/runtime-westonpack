@@ -25,6 +25,7 @@
   "libgssapi-krb5-2",
   "libgudev-1.0-0",
   "libjpeg62-turbo",
+  "libopengl0",
   "libpng16-16t64",
   "libssl3t64",
   "libstdc++6",
