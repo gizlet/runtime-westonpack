@@ -30,7 +30,7 @@ chmod -R a+rX,go-w "$rootfs" "$rt1"
 
 echo "=== 1. Checking forbidden Runtime 1 system libraries and invariants ==="
 forbidden=$(find "$rootfs" \( \( -type f -o -type l \) \( \
-    -name 'libpng16.so*' -o -name 'libfreetype.so*' -o -name 'libjpeg.so*' -o \
+    -name 'libOpenGL.so*' -o -name 'libpng16.so*' -o -name 'libfreetype.so*' -o -name 'libjpeg.so*' -o \
     -name 'libc.so*' -o -name 'ld-linux-aarch64.so*' -o \
     -name 'libm.so*' -o -name 'libmvec.so*' -o -name 'libpthread.so*' -o \
     -name 'libdl.so*' -o -name 'librt.so*' -o -name 'libresolv.so*' -o \
@@ -133,6 +133,11 @@ if failures:
     for item in failures:
         print(" ", item, file=sys.stderr)
     sys.exit(1)
+
+# Ports using libOpenGL link against the Runtime 1 GLVND dispatch table.
+opengl = rt1 / "lib/libOpenGL.so.0"
+out = subprocess.check_output([loader, "--inhibit-cache", "--library-path", lib_path, "--list", str(opengl)], text=True)
+assert f"libGLdispatch.so.0 => {rt1}/lib/libGLdispatch.so.0 " in out, out
 
 # Spot-check that Runtime 1 supplies Mesa/DRM/EGL/GLES/GBM/gallium/glibc.
 for rel, expected_libs in [
