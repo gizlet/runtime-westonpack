@@ -25,13 +25,20 @@ check_g31_pair() {
     local output="$work/g31-check"
     local generation
     generation=$(sha256sum "$rt1/share/doc/g31/graphics.json" | cut -d' ' -f1)
+    for key in LD_PRELOAD WRAPPED_PRELOAD; do
+        if env GIZLET_RUNTIME_1="$rt1" "$key=libm.so.6" "$rootfs/westonwrap.sh" --check-g31 >"$output" 2>&1; then
+            echo "accepted inherited $key outside diagnostic mode" >&2
+            exit 1
+        fi
+        grep -F 'inherited preload requires G31_DIAGNOSTIC=1' "$output"
+    done
     GIZLET_RUNTIME_1="$rt1" VK_DRIVER_FILES=old __EGL_VENDOR_LIBRARY_FILENAMES=old \
         __GLX_VENDOR_LIBRARY_NAME=mesa GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 \
         "$rootfs/westonwrap.sh" --check-g31 > "$output"
     printf '%s\n' "$generation" "$rt1/share/glvnd/egl_vendor.d/50_g31.json" \
         "$rt1/share/vulkan/icd.d/g31_icd.json" unset unset unset > "$work/expected"
     test "$(cat "$output")" = "$(cat "$work/expected")"
-    GIZLET_RUNTIME_1="$rt1" G31_DIAGNOSTIC=1 __GLX_VENDOR_LIBRARY_NAME=diagnostic \
+    GIZLET_RUNTIME_1="$rt1" G31_DIAGNOSTIC=1 WRAPPED_PRELOAD=libm.so.6 __GLX_VENDOR_LIBRARY_NAME=diagnostic \
         "$rootfs/westonwrap.sh" --check-g31 > "$output" 2>"$work/diagnostic"
     grep -Fx diagnostic "$output"
     grep -F 'diagnostic overrides enabled' "$work/diagnostic"

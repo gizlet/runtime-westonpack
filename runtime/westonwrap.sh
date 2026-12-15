@@ -395,6 +395,10 @@ RT1="${GIZLET_RUNTIME_1:-/data/device/runtime/1}"
 WESTON_LIB="$WESTON_DIR/usr/lib/aarch64-linux-gnu"
 if [ -n "$G31_GENERATION" ]; then
     # No session, display lock or child process before the pair is verified.
+    if [ "${G31_DIAGNOSTIC:-0}" != 1 ] && [ -n "${LD_PRELOAD:-}${WRAPPED_PRELOAD:-}" ]; then
+        echo 'westonwrap.sh: inherited preload requires G31_DIAGNOSTIC=1' >&2
+        exit 1
+    fi
     case "$RT1" in /*) ;; *) echo 'G31 requires an absolute Runtime 1 root' >&2; exit 1 ;; esac
     case "$RT1$WESTON_DIR" in *:*) echo 'G31 roots cannot contain a colon' >&2; exit 1 ;; esac
     verify_layer() (
@@ -428,7 +432,7 @@ if [ -n "$G31_GENERATION" ]; then
         for _arg in "$@"; do
             is_env_assign "$_arg" || break
             case "$_arg" in
-                LD_PRELOAD=?*) echo 'westonwrap.sh: LD_PRELOAD requires G31_DIAGNOSTIC=1' >&2; exit 1 ;;
+                LD_PRELOAD=?*|WRAPPED_PRELOAD=?*) echo 'westonwrap.sh: preload requires G31_DIAGNOSTIC=1' >&2; exit 1 ;;
             esac
             case "${_arg%%=*}" in
                 __EGL_*|__GLX_*|VK_*|LIBGL_*|MESA_*|GALLIUM_DRIVER|GBM_BACKENDS_PATH|GIZLET_RUNTIME_1|LD_LIBRARY_PATH)
