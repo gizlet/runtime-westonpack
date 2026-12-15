@@ -387,6 +387,75 @@ if [ $# -ge 1 ]; then
     fi
 fi
 
+# Only a test-only, pinned package replaces these literals at assembly time.
+G31_GENERATION=''
+G31_RUNTIME=''
+G31_WESTON=''
+RT1="${GIZLET_RUNTIME_1:-/data/device/runtime/1}"
+WESTON_LIB="$WESTON_DIR/usr/lib/aarch64-linux-gnu"
+if [ -n "$G31_GENERATION" ]; then
+    # No session, display lock or child process before the pair is verified.
+    case "$RT1" in /*) ;; *) echo 'G31 requires an absolute Runtime 1 root' >&2; exit 1 ;; esac
+    case "$RT1$WESTON_DIR" in *:*) echo 'G31 roots cannot contain a colon' >&2; exit 1 ;; esac
+    verify_layer() (
+        cd "$1" || exit 1
+        printf '%s' "$2" | while read -r _digest _file; do
+            [ -f "$_file" ] && [ ! -L "$_file" ] || exit 1
+        done || exit 1
+        printf '%s' "$2" | sha256sum -c - >/dev/null
+    )
+    if ! verify_layer "$RT1" "$G31_RUNTIME" ||
+       ! verify_layer "$WESTON_DIR" "$G31_WESTON" ||
+       [ -e "$RT1/lib/libGLX_mesa.so.0" ] || [ -e "$WESTON_LIB/libGLX_mesa.so.0" ] ||
+       [ -e "$WESTON_LIB/libg31_core.so.1" ] || [ -e "$RT1/lib/libGLX_g31.so.0" ]; then
+        echo "westonwrap.sh: incomplete or mixed G31 generation $G31_GENERATION" >&2
+        exit 1
+    fi
+    if [ "${G31_DIAGNOSTIC:-0}" = 1 ]; then
+        echo 'westonwrap.sh: G31 diagnostic overrides enabled, exclude this session from qualification' >&2
+    else
+        case "$GL_LIB" in
+            system|auto|panfrost|crusty_x11egl|crusty_gbm) ;;
+            *) echo "westonwrap.sh: $GL_LIB requires G31_DIAGNOSTIC=1" >&2; exit 1 ;;
+        esac
+        unset LIBGL_ALWAYS_SOFTWARE GALLIUM_DRIVER MESA_LOADER_DRIVER_OVERRIDE MESA_SHADER_CACHE_DIR
+        unset __GLX_FORCE_VENDOR_LIBRARY_0 __GLX_FORCE_VENDOR_LIBRARY_1
+        unset LIBGL_ALWAYS_INDIRECT MESA_VK_DEVICE_SELECT VK_LOADER_DRIVERS_SELECT VK_LOADER_DRIVERS_DISABLE
+        unset MESA_GL_VERSION_OVERRIDE MESA_GLES_VERSION_OVERRIDE MESA_GLSL_VERSION_OVERRIDE
+        unset PAN_I_WANT_A_BROKEN_VULKAN_DRIVER VK_ICD_FILENAMES VK_ADD_DRIVER_FILES
+        unset __GLX_VENDOR_LIBRARY_NAME __EGL_VENDOR_LIBRARY_DIRS __EGL_VENDOR_LIBRARY_FILENAMES
+        unset LIBGL_DRIVERS_PATH GBM_BACKENDS_PATH DRIRC_CONFIGDIR VK_DRIVER_FILES LIBGL_ES LIBGL_FB
+        for _arg in "$@"; do
+            is_env_assign "$_arg" || break
+            case "$_arg" in
+                LD_PRELOAD=?*) echo 'westonwrap.sh: LD_PRELOAD requires G31_DIAGNOSTIC=1' >&2; exit 1 ;;
+            esac
+            case "${_arg%%=*}" in
+                __EGL_*|__GLX_*|VK_*|LIBGL_*|MESA_*|GALLIUM_DRIVER|GBM_BACKENDS_PATH|GIZLET_RUNTIME_1|LD_LIBRARY_PATH)
+                    echo "westonwrap.sh: ${_arg%%=*} requires G31_DIAGNOSTIC=1" >&2
+                    exit 1 ;;
+            esac
+        done
+    fi
+    if [ -z "${__EGL_VENDOR_LIBRARY_DIRS:-}" ]; then
+        export __EGL_VENDOR_LIBRARY_FILENAMES="${__EGL_VENDOR_LIBRARY_FILENAMES:-$RT1/share/glvnd/egl_vendor.d/50_g31.json}"
+        export __EGL_VENDOR_LIBRARY_DIRS="$RT1/share/glvnd/egl_vendor.d"
+    fi
+    export VK_DRIVER_FILES="${VK_DRIVER_FILES:-${VK_ICD_FILENAMES:-$RT1/share/vulkan/icd.d/g31_icd.json}}"
+    if [ "${1:-}" = --check-g31 ]; then
+        printf '%s\n' "$G31_GENERATION" "${__EGL_VENDOR_LIBRARY_FILENAMES:-$__EGL_VENDOR_LIBRARY_DIRS}" "$VK_DRIVER_FILES" \
+            "${__GLX_VENDOR_LIBRARY_NAME-unset}" "${GALLIUM_DRIVER-unset}" "${LIBGL_ALWAYS_SOFTWARE-unset}"
+        exit 0
+    fi
+    if [ ! -x "$RT1/lib/ld-linux-aarch64.so.1" ]; then
+        echo "westonwrap.sh: missing Runtime 1 loader" >&2
+        exit 1
+    fi
+elif [ -e "$RT1/share/doc/g31/graphics.json" ] || [ -e "$WESTON_LIB/libGLX_g31.so.0" ]; then
+    echo 'westonwrap.sh: Mesa Westonpack cannot use a G31 development generation' >&2
+    exit 1
+fi
+
 if [ -z "$WESTON_BIN" ]; then
     WESTON_BIN=$(resolve_weston_bin "$WESTON_DIR" "usr/bin/weston") || {
         echo "westonwrap.sh: cannot locate weston binary under $WESTON_DIR" >&2
@@ -405,8 +474,6 @@ done
 
 init_runtime_dirs
 
-RT1="${GIZLET_RUNTIME_1:-/data/device/runtime/1}"
-WESTON_LIB="$WESTON_DIR/usr/lib/aarch64-linux-gnu"
 WESTON_PLUGINS="$WESTON_LIB/weston"
 LIBWESTON_PLUGINS="$WESTON_LIB/libweston-16"
 
@@ -706,8 +773,10 @@ start_weston_once() {
     esac
 
     _egl_dirs="${__EGL_VENDOR_LIBRARY_DIRS:-$RT1/share/glvnd/egl_vendor.d}"
-    _dri_path="${LIBGL_DRIVERS_PATH:-$RT1/lib/dri}"
-    _gbm_path="${GBM_BACKENDS_PATH:-$RT1/lib/gbm}"
+    if [ -z "$G31_GENERATION" ]; then
+        export LIBGL_DRIVERS_PATH="${LIBGL_DRIVERS_PATH:-$RT1/lib/dri}"
+        export GBM_BACKENDS_PATH="${GBM_BACKENDS_PATH:-$RT1/lib/gbm}"
+    fi
     _vk_files="${VK_DRIVER_FILES:-$RT1/share/vulkan/icd.d/panfrost_icd.json:$RT1/share/vulkan/icd.d/lvp_icd.json}"
     _fc_file="${FONTCONFIG_FILE:-$WESTON_DIR/etc/fonts/fonts.conf}"
     _fc_path="${FONTCONFIG_PATH:-$WESTON_DIR/etc/fonts}"
@@ -735,8 +804,6 @@ start_weston_once() {
             LIBSEAT_BACKEND="$_try_seat" \
             SEATD_VTBOUND="${SEATD_VTBOUND:-0}" \
             __EGL_VENDOR_LIBRARY_DIRS="$_egl_dirs" \
-            LIBGL_DRIVERS_PATH="$_dri_path" \
-            GBM_BACKENDS_PATH="$_gbm_path" \
             VK_DRIVER_FILES="$_vk_files" \
             "$RT1_LOADER" --library-path "$WESTON_LD_PATH" "$WESTON_BIN" "$@" >"$SESSION_DIR/weston.stderr.log" 2>&1 &
     else
@@ -755,8 +822,6 @@ start_weston_once() {
             LIBSEAT_BACKEND="$_try_seat" \
             SEATD_VTBOUND="${SEATD_VTBOUND:-0}" \
             __EGL_VENDOR_LIBRARY_DIRS="$_egl_dirs" \
-            LIBGL_DRIVERS_PATH="$_dri_path" \
-            GBM_BACKENDS_PATH="$_gbm_path" \
             VK_DRIVER_FILES="$_vk_files" \
             "$WESTON_BIN" "$@" >"$SESSION_DIR/weston.stderr.log" 2>&1 &
     fi
@@ -939,7 +1004,11 @@ case "$GL_LIB" in
         ;;
 esac
 
-if [ -d "$RT1/lib" ]; then
+if [ -n "$G31_GENERATION" ] && [ "${G31_DIAGNOSTIC:-0}" != 1 ]; then
+    # The matching GLVND and GLX vendor must take precedence over bundled
+    # application libraries just as the base runtime already does.
+    APP_LD_LIBRARY_PATH="$RT1/lib:$WESTON_LIB:$_app_mid"
+elif [ -d "$RT1/lib" ]; then
     APP_LD_LIBRARY_PATH="$RT1/lib:$_app_mid"
 else
     APP_LD_LIBRARY_PATH="$_app_mid"
@@ -969,8 +1038,10 @@ fi
     export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$WESTON_DIR/etc/fonts/fonts.conf}"
     export FONTCONFIG_PATH="${FONTCONFIG_PATH:-$WESTON_DIR/etc/fonts}"
     export __EGL_VENDOR_LIBRARY_DIRS="${__EGL_VENDOR_LIBRARY_DIRS:-$RT1/share/glvnd/egl_vendor.d}"
-    export LIBGL_DRIVERS_PATH="${LIBGL_DRIVERS_PATH:-$RT1/lib/dri}"
-    export GBM_BACKENDS_PATH="${GBM_BACKENDS_PATH:-$RT1/lib/gbm}"
+    if [ -z "$G31_GENERATION" ]; then
+        export LIBGL_DRIVERS_PATH="${LIBGL_DRIVERS_PATH:-$RT1/lib/dri}"
+        export GBM_BACKENDS_PATH="${GBM_BACKENDS_PATH:-$RT1/lib/gbm}"
+    fi
     export VK_DRIVER_FILES="${VK_DRIVER_FILES:-$RT1/share/vulkan/icd.d/panfrost_icd.json:$RT1/share/vulkan/icd.d/lvp_icd.json}"
     [ -n "$APP_LIBGL_ALWAYS_SOFTWARE" ] && export LIBGL_ALWAYS_SOFTWARE="$APP_LIBGL_ALWAYS_SOFTWARE"
     [ -n "$APP_GALLIUM_DRIVER" ] && export GALLIUM_DRIVER="$APP_GALLIUM_DRIVER"

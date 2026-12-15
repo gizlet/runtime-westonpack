@@ -1,4 +1,4 @@
-exports_files(["LICENSE", "README.md", "gizlet.toml"], visibility = ["//visibility:public"])
+exports_files(["LICENSE", "README.md", "gizlet.toml", "scripts/notice.py"], visibility = ["//visibility:public"])
 
 alias(
     name = "runtime",

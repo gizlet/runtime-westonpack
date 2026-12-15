@@ -48,6 +48,15 @@ forky_sysroot = rule(
     },
 )
 
+def _g31_args(ctx, inputs):
+    if not ctx.files.g31_inputs:
+        return []
+    if not ctx.attr.testonly:
+        fail("G31 development drivers require a test-only target")
+    for f in ctx.files.g31_inputs:
+        inputs[f] = "g31/" + f.basename
+    return ["g31-dev"]
+
 def _weston_runtime_sqfs_impl(ctx):
     out = ctx.outputs.out
     meta_out = ctx.outputs.meta_out
@@ -58,6 +67,7 @@ def _weston_runtime_sqfs_impl(ctx):
         ctx.file.fonts_conf: "overlay/fonts.conf",
         ctx.file.license: "notices/runtime-westonpack",
     }
+    extra = _g31_args(ctx, inputs)
     for deb in ctx.files.debs + ctx.files.standalone_debs:
         inputs[deb] = "debs/" + deb.basename
     krun_action(
@@ -70,7 +80,7 @@ def _weston_runtime_sqfs_impl(ctx):
             "/in/package_weston.sh",
             _package_path(ctx, out),
             _package_path(ctx, meta_out),
-        ],
+        ] + extra,
         env = _DEFAULT_ENV,
         cpus = ctx.attr.cpus,
         mem = ctx.attr.mem,
@@ -92,6 +102,7 @@ weston_runtime_sqfs = rule(
         "cpus": attr.int(default = 4),
         "debs": attr.label(mandatory = True, allow_files = [".deb"]),
         "standalone_debs": attr.label(allow_files = [".deb"]),
+        "g31_inputs": attr.label_list(allow_files = True),
         "fonts_conf": attr.label(mandatory = True, allow_single_file = True),
         "license": attr.label(mandatory = True, allow_single_file = True),
         "mem": attr.int(default = 4096),
@@ -107,6 +118,7 @@ weston_runtime_sqfs = rule(
 def _runtime1_fixture_impl(ctx):
     out = ctx.outputs.out
     inputs = {ctx.file._script: "build_runtime1_fixture.sh"}
+    extra = _g31_args(ctx, inputs)
     for deb in ctx.files.debs:
         inputs[deb] = "debs/" + deb.basename
     krun_action(
@@ -114,7 +126,7 @@ def _runtime1_fixture_impl(ctx):
         root_disk = ctx.file.root,
         inputs = inputs,
         outputs = [out],
-        command = ["/bin/sh", "/in/build_runtime1_fixture.sh", _package_path(ctx, out)],
+        command = ["/bin/sh", "/in/build_runtime1_fixture.sh", _package_path(ctx, out)] + extra,
         env = _DEFAULT_ENV,
         cpus = 2,
         mem = 2048,
@@ -130,6 +142,7 @@ runtime1_fixture = rule(
         "debs": attr.label(mandatory = True, allow_files = [".deb"]),
         "out": attr.output(mandatory = True),
         "root": attr.label(mandatory = True, allow_single_file = True),
+        "g31_inputs": attr.label_list(allow_files = True),
         "_script": attr.label(default = Label("//bazel:build_runtime1_fixture.sh"), allow_single_file = True),
     },
 )

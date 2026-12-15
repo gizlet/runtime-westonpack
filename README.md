@@ -35,3 +35,44 @@ Or run the complete CI pipeline:
 ```sh
 ./scripts/ci.sh
 ```
+
+## Isolated G31 development pair
+
+Use the same reviewed `graphics.json` SHA-256 as the experimental
+`//runtime:gizlet-runtime-1-g31-dev` build in Gizlet OS. Place the manifest,
+`g31-runtime-aarch64.tar` and `g31-weston-aarch64.tar` from one
+[gizlet/g31](https://github.com/gizlet/g31) build together. Supply an
+absolute directory URL, either `file:///` or HTTPS.
+
+```bash
+g31=(
+  --repo_env=G31_DIST_URL=file:///absolute/path/to/dist
+  --repo_env=G31_MANIFEST_SHA256="${G31_MANIFEST_SHA256:?missing candidate pin}"
+)
+bazel test "${g31[@]}" --test_output=errors //runtime:weston_g31_package_test
+bazel build "${g31[@]}" //runtime:runtime-g31-dev
+bazel test "${g31[@]}" --test_output=errors //runtime:weston_g31_smoke_test
+```
+
+The package test validates both tar files and their members. It checks
+SONAMEs, build IDs, dependencies, exports and identical notices, then
+forces the five libraries to load in one process. It exercises mixed
+generations and stale environment variables. The full smoke test uses a
+matching Runtime 1 fixture and the existing headless protocol checks.
+Neither test qualifies rendering on physical hardware.
+
+The manual, test-only `bazel-bin/runtime/runtime-g31-dev.sqfs` contains
+GLVND and `libGLX_g31.so.0`. Its core, EGL, GBM and Vulkan libraries stay in
+Runtime 1. Inspect `usr/share/doc/g31/copyright` and
+`usr/share/doc/g31/graphics.json` for the driver notices and checksums.
+Keep this artifact outside Store packages and releases. The normal Bazel
+targets use the existing Mesa path independently of the development inputs.
+
+At launch `westonwrap.sh` verifies the pair against the embedded checksums
+before starting a session. It uses the caller's `GIZLET_RUNTIME_1` mount to
+derive the EGL and Vulkan manifest paths for Weston, Xwayland and the app.
+GLX vendor selection is left to the display server. The development wrapper
+accepts `--check-g31` to check the generation and print the selected paths
+without opening a display. Supply `G31_DIAGNOSTIC=1` in the wrapper's
+environment to preserve explicit driver overrides for diagnostics. The
+generation check remains active. Exclude these runs from qualification.

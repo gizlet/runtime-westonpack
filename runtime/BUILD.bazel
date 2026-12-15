@@ -74,3 +74,72 @@ krun_vm_test(
     size = "medium",
     src = "smoke_weston.sh",
 )
+
+_G31_PAIR = [
+    "//:scripts/notice.py",
+    "@g31_development//:graphics.json",
+    "@g31_development//:graphics.sha256",
+    "@g31_development//:g31-runtime-aarch64.tar",
+    "@g31_development//:g31-weston-aarch64.tar",
+]
+
+weston_runtime_sqfs(
+    name = "runtime-g31-dev",
+    testonly = True,
+    debs = "@forky_weston//:debs",
+    standalone_debs = "@forky_weston//:standalone_debs",
+    fonts_conf = ":fonts.conf",
+    g31_inputs = _G31_PAIR,
+    license = "//:LICENSE",
+    meta_out = "runtime-g31-dev-meta.json",
+    out = "runtime-g31-dev.sqfs",
+    root = ":forky-test-root",
+    script = ":package_weston.sh",
+    tags = ["manual"],
+    visibility = ["//visibility:private"],
+    weston_ini = ":weston.ini",
+    westonwrap = ":westonwrap.sh",
+)
+
+runtime1_fixture(
+    name = "runtime1-g31-fixture",
+    testonly = True,
+    debs = "@forky_runtime1//:debs",
+    g31_inputs = _G31_PAIR,
+    out = "runtime1-g31-fixture.tar.gz",
+    root = ":forky-test-root",
+    tags = ["manual"],
+    visibility = ["//visibility:private"],
+)
+
+krun_vm_test(
+    name = "weston_g31_package_test",
+    data = _G31_PAIR + ["westonwrap.sh"],
+    guest_args = [
+        "--g31-package",
+        "$(rootpath @g31_development//:graphics.json)",
+        "$(rootpath //:scripts/notice.py)",
+        "$(rootpath :westonwrap.sh)",
+    ],
+    root = ":forky-test-root",
+    src = "smoke_weston.sh",
+    tags = ["manual"],
+)
+
+krun_vm_test(
+    name = "weston_g31_smoke_test",
+    data = [
+        ":runtime-g31-dev.sqfs",
+        ":runtime-g31-dev-meta.json",
+        ":runtime1-g31-fixture",
+    ],
+    guest_args = [
+        "$(rootpath :runtime-g31-dev.sqfs)",
+        "$(rootpath :runtime1-g31-fixture)",
+        "$(rootpath :runtime-g31-dev-meta.json)",
+    ],
+    root = ":forky-test-root",
+    size = "medium",
+    src = "smoke_weston.sh",
+    tags = ["manual"],
+)

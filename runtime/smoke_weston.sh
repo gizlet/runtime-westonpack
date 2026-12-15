@@ -20,8 +20,69 @@ rootfs="$work/rootfs"
 rt1="$work/rt1"
 mkdir -p "$rt1"
 
+check_g31_pair() {
+    local glx="$rootfs/usr/lib/aarch64-linux-gnu"
+    local output="$work/g31-check"
+    local generation
+    generation=$(sha256sum "$rt1/share/doc/g31/graphics.json" | cut -d' ' -f1)
+    GIZLET_RUNTIME_1="$rt1" VK_DRIVER_FILES=old __EGL_VENDOR_LIBRARY_FILENAMES=old \
+        __GLX_VENDOR_LIBRARY_NAME=mesa GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 \
+        "$rootfs/westonwrap.sh" --check-g31 > "$output"
+    printf '%s\n' "$generation" "$rt1/share/glvnd/egl_vendor.d/50_g31.json" \
+        "$rt1/share/vulkan/icd.d/g31_icd.json" unset unset unset > "$work/expected"
+    test "$(cat "$output")" = "$(cat "$work/expected")"
+    GIZLET_RUNTIME_1="$rt1" G31_DIAGNOSTIC=1 __GLX_VENDOR_LIBRARY_NAME=diagnostic \
+        "$rootfs/westonwrap.sh" --check-g31 > "$output" 2>"$work/diagnostic"
+    grep -Fx diagnostic "$output"
+    grep -F 'diagnostic overrides enabled' "$work/diagnostic"
+    # Force actual eager loading of each vendor in one process. A successful
+    # dependency listing alone does not prove the selected objects can load.
+    local loader=/lib/ld-linux-aarch64.so.1
+    if [ -x "$rt1/lib/ld-linux-aarch64.so.1" ]; then loader="$rt1/lib/ld-linux-aarch64.so.1"; fi
+    LD_BIND_NOW=1 LD_DEBUG=libs "$loader" --inhibit-cache --library-path "$rt1/lib:$glx" \
+        --preload 'libGLX_g31.so.0:libgbm.so.1:libEGL_g31.so.0:libvulkan_g31.so' /bin/true 2>"$work/load"
+    grep -F "calling init: $glx/libGLX_g31.so.0" "$work/load"
+    for so in libg31_core.so.1 libgbm.so.1 libEGL_g31.so.0 libvulkan_g31.so; do
+        grep -F "calling init: $rt1/lib/$so" "$work/load"
+    done
+    test "$(grep -c 'calling init: .*libg31_core.so.1' "$work/load")" -eq 1
+    if grep -E 'calling init: .*(libGLX_mesa|libEGL_mesa|libgallium)' "$work/load"; then exit 1; fi
+    # Exercise failures against private unpacked copies. Never modify inputs.
+    for file in "$rt1/share/doc/g31/graphics.json" "$rt1/lib/libg31_core.so.1" \
+        "$glx/libGLX_g31.so.0" "$rootfs/usr/share/doc/g31/copyright"; do
+        mv "$file" "$work/intact"
+        printf 'wrong generation' > "$file"
+        if GIZLET_RUNTIME_1="$rt1" "$rootfs/westonwrap.sh" --check-g31 > "$output" 2>&1; then
+            echo "mixed file unexpectedly accepted: $file" >&2
+            exit 1
+        fi
+        grep -F 'incomplete or mixed G31 generation' "$output"
+        mv "$work/intact" "$file"
+    done
+    GIZLET_RUNTIME_1="$rt1" "$rootfs/westonwrap.sh" --check-g31 >/dev/null
+}
+
+if [ "$1" = --g31-package ]; then
+    input=$(dirname "$2")
+    mkdir -p "$rootfs"
+    install -m 0755 "$4" "$rootfs/westonwrap.sh"
+    python3 -IB "$3" --stage-g31 "$input" weston "$rootfs"
+    python3 -IB "$3" --stage-g31 "$input" runtime "$rt1"
+    check_g31_pair
+    exit 0
+fi
+
 unsquashfs -q -d "$rootfs" "$sqfs"
 tar -xzf "$rt1_tar" -C "$rt1"
+vendor=libGLX_mesa.so.0
+if [ -f "$rootfs/usr/share/doc/g31/graphics.json" ]; then
+    vendor=libGLX_g31.so.0
+    check_g31_pair
+    grep -F "\"g31_manifest_sha256\": \"$(sha256sum "$rt1/share/doc/g31/graphics.json" | cut -d' ' -f1)\"" "$meta_json"
+    test ! -e "$rootfs/usr/lib/aarch64-linux-gnu/libGLX_mesa.so.0"
+    test ! -e "$rt1/lib/dri"
+    test ! -e "$rt1/lib/gbm"
+fi
 
 # Make work, rootfs, and rt1 readable/traversable but NOT writable by UID 20001
 # (mirroring read-only SquashFS mounts on Gizlet OS).
@@ -36,7 +97,7 @@ forbidden=$(find "$rootfs" \( \( -type f -o -type l \) \( \
     -name 'libdl.so*' -o -name 'librt.so*' -o -name 'libresolv.so*' -o \
     -name 'libstdc++*' -o -name 'libgcc_s*' -o \
     -name 'libEGL*' -o -name 'libGLES*' -o -name 'libGLdispatch*' -o -name 'libglvnd*' -o \
-    -name 'libgbm*' -o -name 'libdrm*' -o -name 'libgallium*' -o \
+    -name 'libgbm*' -o -name 'libdrm*' -o -name 'libgallium*' -o -name 'libg31_core*' -o \
     -name 'libglapi*' -o -name 'libLLVM*' -o -name 'libvulkan*' -o \
     -name 'libwayland-client*' -o \
     -name 'libasound*' -o -name 'libSDL2*' -o -name 'libSDL3*' -o -name 'libSDL*' \
@@ -81,7 +142,7 @@ for req in \
     usr/lib/aarch64-linux-gnu/libXrender.so.1 \
     usr/lib/aarch64-linux-gnu/libGL.so.1 \
     usr/lib/aarch64-linux-gnu/libGLX.so.0 \
-    usr/lib/aarch64-linux-gnu/libGLX_mesa.so.0 \
+    "usr/lib/aarch64-linux-gnu/$vendor" \
     usr/share/X11/xkb/rules/evdev \
     lib_aarch64/libX11.so.6 \
     usr/share/doc/runtime-westonpack/copyright; do
@@ -140,12 +201,14 @@ out = subprocess.check_output([loader, "--inhibit-cache", "--library-path", lib_
 assert f"libGLdispatch.so.0 => {rt1}/lib/libGLdispatch.so.0 " in out, out
 
 # Spot-check that Runtime 1 supplies Mesa/DRM/EGL/GLES/GBM/gallium/glibc.
+glx = ("usr/lib/aarch64-linux-gnu/libGLX_g31.so.0", ("libg31_core.so.1",)) if (rootfs / "usr/share/doc/g31/graphics.json").exists() else (
+    "usr/lib/aarch64-linux-gnu/libGLX_mesa.so.0", ("libgallium-26.2.8-2.so", "libdrm.so.2"))
 for rel, expected_libs in [
     ("usr/lib/aarch64-linux-gnu/libcairo.so.2", ("libpng16.so.16", "libfreetype.so.6")),
     ("usr/lib/aarch64-linux-gnu/libweston-16/headless-backend.so", ("libjpeg.so.62",)),
     ("usr/lib/aarch64-linux-gnu/libweston-16/gl-renderer.so", ("libEGL.so.1", "libGLESv2.so.2", "libgbm.so.1")),
     ("usr/lib/aarch64-linux-gnu/libweston-16/drm-backend.so", ("libdrm.so.2", "libgbm.so.1", "libudev.so.1")),
-    ("usr/lib/aarch64-linux-gnu/libGLX_mesa.so.0", ("libgallium-26.2.8-2.so", "libdrm.so.2")),
+    glx,
     ("usr/bin/Xwayland", ("libGL.so.1", "libdrm.so.2", "libgbm.so.1", "libwayland-client.so.0")),
 ]:
     out = subprocess.check_output([loader, "--library-path", lib_path, "--list", str(rootfs / rel)], text=True)
@@ -411,6 +474,7 @@ os.execvp(sys.argv[1], sys.argv[1:])
     LD_PRELOAD= /bin/sh -c '
         case "$LD_LIBRARY_PATH" in
             "'"$rt1"'/lib:/custom/game/libs:"*) ;;
+            "'"$rt1"'/lib:'"$rootfs"'/usr/lib/aarch64-linux-gnu:/custom/game/libs:"*) ;;
             *) echo "unexpected LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >&2; exit 9 ;;
         esac
         [ -z "${LD_PRELOAD:-}" ] || { echo "expected empty LD_PRELOAD" >&2; exit 10; }

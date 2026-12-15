@@ -9,6 +9,12 @@ set -eu
 
 out=$1
 meta_out=$2
+variant=${3:-mesa}
+case "$variant" in
+    mesa) vendor=libGLX_mesa.so.0 ;;
+    g31-dev) vendor=libGLX_g31.so.0 ;;
+    *) exit 2 ;;
+esac
 rootfs=/tmp/weston-rootfs
 mkdir -p "$rootfs"
 
@@ -16,7 +22,7 @@ mkdir -p "$rootfs"
 # libx11-xcb1 for PortMaster X11 compatibility and X11 locale/XErrorDB data,
 # and libgl1 / libglx0 / libglx-mesa0 which are absent from
 # Runtime 1 and bridge XWayland/GLX directly to Runtime 1's libgallium-26.2.8-2.so).
-python3 - "$rootfs" /tmp/sources.list /tmp/unpacked.pkgs <<'PY'
+python3 - "$rootfs" /tmp/sources.list /tmp/unpacked.pkgs "$variant" <<'PY'
 import pathlib, subprocess, sys
 
 rootfs = pathlib.Path(sys.argv[1])
@@ -111,6 +117,9 @@ SKIP_PACKAGES = {
     "x11-common",
 }
 
+if sys.argv[4] == "g31-dev":
+    SKIP_PACKAGES.add("libglx-mesa0")
+
 sources = set()
 unpacked = []
 for deb in sorted(pathlib.Path("/in/debs").glob("*.deb")):
@@ -188,7 +197,7 @@ find "$rootfs" \( -type f -o -type l \) \( \
     -name 'libnss_*.so*' -o -name 'libnsl*.so*' -o -name 'libthread_db*.so*' -o \
     -name 'libstdc++*' -o -name 'libgcc_s*' -o \
     -name 'libEGL*' -o -name 'libGLES*' -o -name 'libGLdispatch*' -o -name 'libglvnd*' -o \
-    -name 'libgbm*' -o -name 'libdrm*' -o -name 'libgallium*' -o \
+    -name 'libgbm*' -o -name 'libdrm*' -o -name 'libgallium*' -o -name 'libg31_core*' -o \
     -name 'libglapi*' -o -name 'libLLVM*' -o -name 'libvulkan*' -o \
     -name 'libwayland-client*' -o \
     -name 'libasound*' -o -name 'libSDL2*' -o -name 'libSDL3*' -o -name 'libSDL*' \
@@ -256,6 +265,10 @@ ln -sf ../usr/bin/weston "$rootfs/bin/weston"
 ln -sf ../usr/bin/Xwayland "$rootfs/bin/Xwayland"
 ln -sf usr/lib/aarch64-linux-gnu "$rootfs/lib_aarch64"
 
+if [ "$variant" = g31-dev ]; then
+    python3 -IB /in/g31/notice.py --stage-g31 /in/g31 weston "$rootfs"
+    test ! -e "$rootfs/usr/lib/aarch64-linux-gnu/libGLX_mesa.so.0"
+fi
 chmod -R u-s,g-s "$rootfs"
 
 # Verify zero forbidden Runtime 1 system libraries exist in runtime.sqfs.
@@ -266,7 +279,7 @@ forbidden=$(find "$rootfs" \( \( -type f -o -type l \) \( \
     -name 'libdl.so*' -o -name 'librt.so*' -o -name 'libresolv.so*' -o \
     -name 'libstdc++*' -o -name 'libgcc_s*' -o \
     -name 'libEGL*' -o -name 'libGLES*' -o -name 'libGLdispatch*' -o -name 'libglvnd*' -o \
-    -name 'libgbm*' -o -name 'libdrm*' -o -name 'libgallium*' -o \
+    -name 'libgbm*' -o -name 'libdrm*' -o -name 'libgallium*' -o -name 'libg31_core*' -o \
     -name 'libglapi*' -o -name 'libLLVM*' -o -name 'libvulkan*' -o \
     -name 'libwayland-client*' -o \
     -name 'libasound*' -o -name 'libSDL2*' -o -name 'libSDL3*' -o -name 'libSDL*' \
@@ -315,7 +328,7 @@ for req in \
     usr/lib/aarch64-linux-gnu/libXrender.so.1 \
     usr/lib/aarch64-linux-gnu/libGL.so.1 \
     usr/lib/aarch64-linux-gnu/libGLX.so.0 \
-    usr/lib/aarch64-linux-gnu/libGLX_mesa.so.0 \
+    "usr/lib/aarch64-linux-gnu/$vendor" \
     usr/share/X11/xkb/rules/evdev \
     lib_aarch64/libX11.so.6 \
     usr/share/doc/runtime-westonpack/copyright; do
@@ -343,8 +356,13 @@ if doc_dir.is_dir():
                     found.append(name)
         installed.append({"package": pkg_dir.name, "licenses": ", ".join(found[:6])})
 
+meta = {"sources": sources, "packages": unpacked, "installed": installed}
+graphics = doc_dir / "g31/graphics.json"
+if graphics.exists():
+    import hashlib
+    meta["g31_manifest_sha256"] = hashlib.sha256(graphics.read_bytes()).hexdigest()
 pathlib.Path(sys.argv[4]).write_text(
-    json.dumps({"sources": sources, "packages": unpacked, "installed": installed}, indent=2, sort_keys=True) + "\n",
+    json.dumps(meta, indent=2, sort_keys=True) + "\n",
     encoding="utf-8",
 )
 PY

@@ -91,6 +91,22 @@ class PackagingTests(unittest.TestCase):
             self.assertIn("io.gizlet.runtime-westonpack-0.2.0-dev.1-source.tar", text)
             self.assertIn("weston_pkg_0.2.squashfs", text)
 
+    def test_development_notice_names_the_pinned_pair_without_a_release(self) -> None:
+        with TemporaryDirectory() as tmp:
+            meta = Path(tmp) / "runtime-g31-dev-meta.json"
+            digest = "7a" * 32
+            meta.write_text(json.dumps({"g31_manifest_sha256": digest}), encoding="utf-8")
+            out = Path(tmp) / "NOTICE.md"
+            subprocess.run(
+                [sys.executable, str(PROJECT / "scripts/notice.py"), str(PROJECT), str(meta), "0.2.0-dev.1", str(out)],
+                check=True,
+            )
+            text = out.read_text(encoding="utf-8")
+            self.assertIn(digest, text)
+            self.assertIn("usr/share/doc/g31/copyright", text)
+            self.assertNotIn("libGLX_mesa", text)
+            self.assertNotIn("releases/tag", text)
+
     def test_debian_locks_pin_runtime1_forky_snapshot(self) -> None:
         for rel in ("debian/weston/packages.lock.json", "debian/runtime1/packages.lock.json", "debian/forky-test/packages.lock.json"):
             lock = json.loads((PROJECT / rel).read_text(encoding="utf-8"))

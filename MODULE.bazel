@@ -18,3 +18,7 @@ register_toolchains("@rust_toolchains//:all")
 
 debian = use_extension("//runtime:debian.bzl", "debian")
 use_repo(debian, "bookworm", "forky_runtime1", "forky_test", "forky_weston")
+
+# The ordinary package, tests and releases do not depend on this repository.
+g31_development = use_repo_rule("//bazel:g31.bzl", "g31_development")
+g31_development(name = "g31_development")

@@ -36,6 +36,13 @@ if [ ! -e "$rt1/lib/ld-linux-aarch64.so.1" ]; then
 fi
 [ -e "$rt1/lib/ld-linux-aarch64.so.1" ] || { echo "Runtime 1 fixture lacks ld-linux-aarch64.so.1" >&2; exit 1; }
 
+if [ "${2:-mesa}" = g31-dev ]; then
+    rm -f "$rt1"/lib/libgbm.so.* "$rt1"/lib/libEGL_mesa.so.* "$rt1"/lib/libGLX_mesa.so.* \
+        "$rt1"/lib/libgallium-*.so "$rt1"/lib/libvulkan_*.so "$rt1"/share/glvnd/egl_vendor.d/*.json
+    rm -rf "$rt1/lib/dri" "$rt1/lib/gbm"
+    python3 -IB /in/g31/notice.py --stage-g31 /in/g31 runtime "$rt1"
+fi
+
 mkdir -p "$(dirname "/out/$out")"
 tar --sort=name --owner=0 --group=0 --numeric-owner \
     --mtime="@$SOURCE_DATE_EPOCH" -I 'gzip -n' \
