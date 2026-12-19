@@ -35,7 +35,7 @@
   - `libpng16*`, `libfreetype*`, `libjpeg*`
   - the `dri/`, `gbm/`, `gconv/` and `alsa-lib/` directories
 
-  The GL libraries it does ship are `libGL.so.1`, `libGLX.so.0` and `libGLX_mesa.so.0`, because Runtime 1 lacks them. The image may not contain absolute symlinks or setuid/setgid files.
+  The GL libraries it does ship are GLVND `libGL.so.1` and `libGLX.so.0` (absent from Runtime 1) and Debian's `libGLX_mesa.so.0`. The image may not contain absolute symlinks or setuid/setgid files.
 - **Execution model / non-root**: there is no container or namespace. `westonwrap.sh` runs in the caller's process under the caller's per-app UID, and must not need a passwd entry, root, `CAP_SYS_ADMIN` or `/dev/uinput`.
   - `XDG_RUNTIME_DIR` (mode `0700`) comes from `$XDG_RUNTIME_DIR`, then `$GIZLET_SAVE_DIR/.weston-run`, then `/tmp`.
   - `LIBSEAT_BACKEND` falls back in this order: seatd, builtin (`SEATD_VTBOUND=0`), noop.
