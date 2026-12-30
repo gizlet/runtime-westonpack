@@ -70,7 +70,7 @@ krun_vm_test(
         "$(rootpath :runtime-meta)",
     ],
     mem = 4096,
-    root = ":forky-test-root",
+    root = ":bookworm-root",
     size = "medium",
     src = "smoke_weston.sh",
 )
