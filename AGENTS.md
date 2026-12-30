@@ -20,7 +20,7 @@
   - PortMaster: `WRAPPED_LIBRARY_PATH`, `WRAPPED_LIBRARY_PATH_PANFROST`, `WRAPPED_PRELOAD`, `WRAPPED_PATH`, `CRUSTY_RESOLUTION`, `CRUSTY_SHOW_CURSOR`
 - What the wrapped app gets:
   - `WAYLAND_DISPLAY`. When XWayland is up, also `DISPLAY` and `XAUTHORITY`; the Xauthority file holds a private per-session MIT-MAGIC-COOKIE-1.
-  - `LD_LIBRARY_PATH`, in this order: `$GIZLET_RUNTIME_1/lib`, then `WRAPPED_*`, then this runtime's libraries, then the caller's `LD_LIBRARY_PATH`.
+  - `LD_LIBRARY_PATH`, in this order: `gl4es` (when selected and present), `WRAPPED_LIBRARY_PATH`, `WRAPPED_LIBRARY_PATH_PANFROST`, the caller's `LD_LIBRARY_PATH`, then this runtime's libraries. `westonwrap.sh` never injects `$GIZLET_RUNTIME_1/lib` into `LD_LIBRARY_PATH` (host binaries and `gizlet-run` use the host glibc, while `gizlet-run` prepends Runtime 1's `lib` via `$GIZLET_RUNTIME_1/lib/ld-linux-aarch64.so.1 --library-path`; `runtime-pm` already places `$GIZLET_RUNTIME_1/lib` first in the caller's `LD_LIBRARY_PATH`).
   - `__EGL_VENDOR_LIBRARY_DIRS`, `LIBGL_DRIVERS_PATH`, `GBM_BACKENDS_PATH` and `VK_DRIVER_FILES`, defaulting to paths inside Runtime 1.
   - `XKB_CONFIG_ROOT` and `FONTCONFIG_FILE`, pointing inside this runtime.
 
@@ -40,7 +40,7 @@
   - `XDG_RUNTIME_DIR` (mode `0700`) comes from `$XDG_RUNTIME_DIR`, then `$GIZLET_SAVE_DIR/.weston-run`, then `/tmp`.
   - `LIBSEAT_BACKEND` falls back in this order: seatd, builtin (`SEATD_VTBOUND=0`), noop.
   - On EXIT/INT/TERM/HUP it tears down the Weston and app process trees (SIGTERM, then SIGKILL) and leaves no orphans.
-  - `runtime/smoke_weston.sh` (`//runtime:weston_smoke_test`) checks all of this as UID 20001 with `NoNewPrivs: 1`, including a child that ignores SIGTERM.
+  - `runtime/smoke_weston.sh` (`//runtime:weston_smoke_test`) runs inside `:bookworm-root` (Debian 12 glibc 2.36 host vs. Debian forky glibc 2.43 Runtime 1) and checks all of this as UID 20001 with `NoNewPrivs: 1`, including cross-glibc Wayland, XWayland/`xkbcomp`, desktop shell, and a child that ignores SIGTERM.
 - **Build**: build and test only through Bazel. `MODULE.bazel` depends on `gizlet_os`, which provides `debian_rootfs` and `krun_action`. Builds run the same way on macOS (libkrun) and `ubuntu-24.04-arm` CI; never run bare `mmdebstrap`.
   - The Debian `forky` arm64 snapshot in `debian/{weston,runtime1,forky-test}` must match gizlet/os `runtime/packages.json`. `scripts/test_packaging.py` pins the snapshot value, so update it together with the lockfiles.
   - `debian/runtime1` only builds the Runtime 1 test fixture.

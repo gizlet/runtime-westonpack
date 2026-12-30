@@ -1,12 +1,15 @@
 #!/bin/bash
-# Smoke verification for io.gizlet.runtime-westonpack inside the isolated Debian forky VM/namespace:
-#   1. Unpacks runtime.sqfs and asserts zero duplicate libc6 / Mesa / ALSA / SDL2 / absolute symlinks.
+# Smoke verification for io.gizlet.runtime-westonpack inside the isolated Debian bookworm
+# (glibc 2.36) VM/namespace against the Debian forky (glibc 2.43) Runtime 1 fixture:
+#   1. Unpacks runtime.sqfs and asserts zero duplicate libc6 / Mesa / ALSA / SDL2 / absolute symlinks,
+#      and verifies a cross-glibc host/Runtime 1 mismatch (negative control).
 #   2. Verifies EVERY ELF binary & shared object in runtime.sqfs has zero unresolved dynamic symbols
 #      against the Runtime 1 fixture (zero host /usr/lib fallback).
 #   3. Runs direct `weston --backend=headless-backend.so` under non-root UID 20001 + NoNewPrivs=1.
-#   4. Runs `westonwrap.sh` (PortMaster 4-arg mode, positional <dir> <bin> mode, detached + cleanup,
-#      WRAPPED_LIBRARY_PATH isolation, SIGTERM trap) with live Wayland (wayland-info) and X11
-#      (libX11 -> lazy Xwayland) probes under UID 20001 + NoNewPrivs=1, asserting zero lingering processes.
+#   4. Runs `westonwrap.sh` (PortMaster 4-arg mode, gizlet-run style wrapper, desktop shell,
+#      positional <dir> <bin> mode, detached + cleanup, WRAPPED_LIBRARY_PATH/WRAPPED_PRELOAD
+#      isolation, SIGTERM trap) with live Wayland (wayland-info) and X11 (Unix socket handshake ->
+#      lazy Xwayland + xkbcomp) probes under UID 20001 + NoNewPrivs=1, asserting zero lingering processes.
 set -eu
 
 sqfs=$1
@@ -27,6 +30,19 @@ tar -xzf "$rt1_tar" -C "$rt1"
 # (mirroring read-only SquashFS mounts on Gizlet OS).
 chmod 0755 "$work"
 chmod -R a+rX,go-w "$rootfs" "$rt1"
+
+echo "=== 0. Cross-glibc host vs Runtime 1 negative control ==="
+# Prove this test VM has an older host glibc than Runtime 1 and that exporting
+# $rt1/lib into LD_LIBRARY_PATH breaks host binaries (reproducing the #239 failure).
+if cmp -s /lib/ld-linux-aarch64.so.1 "$rt1/lib/ld-linux-aarch64.so.1"; then
+    echo "FAIL: expected host loader to differ from Runtime 1 loader in cross-glibc smoke test" >&2
+    exit 1
+fi
+if LD_LIBRARY_PATH="$rt1/lib" /usr/bin/env true >/dev/null 2>&1; then
+    echo "FAIL: expected LD_LIBRARY_PATH=$rt1/lib /usr/bin/env true to fail across glibc versions" >&2
+    exit 1
+fi
+echo "Confirmed cross-glibc mismatch: host /usr/bin/env fails when LD_LIBRARY_PATH includes Runtime 1"
 
 echo "=== 1. Checking forbidden Runtime 1 system libraries and invariants ==="
 forbidden=$(find "$rootfs" \( \( -type f -o -type l \) \( \
@@ -286,7 +302,46 @@ assert_no_lingering_procs "after direct headless weston"
 echo "=== 4. westonwrap.sh PortMaster 4-arg mode + live Wayland & XWayland probes (UID 20001) ==="
 x11_probe="$work/probe_wayland_x11.py"
 cat > "$x11_probe" <<'PY'
-import ctypes, os, stat, subprocess, sys
+import glob, os, socket, stat, struct, subprocess, sys
+
+def read_xauth_cookie(path):
+    data = open(path, "rb").read()
+    pos = 0
+    _family, = struct.unpack_from(">H", data, pos); pos += 2
+    addr_len, = struct.unpack_from(">H", data, pos); pos += 2 + addr_len
+    num_len, = struct.unpack_from(">H", data, pos); pos += 2 + num_len
+    name_len, = struct.unpack_from(">H", data, pos); pos += 2
+    name = data[pos:pos + name_len]; pos += name_len
+    cookie_len, = struct.unpack_from(">H", data, pos); pos += 2
+    cookie = data[pos:pos + cookie_len]
+    return name, cookie
+
+def recv_exact(sock, n):
+    buf = bytearray()
+    while len(buf) < n:
+        chunk = sock.recv(n - len(buf))
+        if not chunk:
+            raise EOFError(f"short read from Xwayland: wanted {n}, got {len(buf)}")
+        buf.extend(chunk)
+    return bytes(buf)
+
+def x11_connect(display, auth_name=b"", auth_data=b""):
+    disp_num = display.lstrip(":").split(".", 1)[0]
+    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    sock.settimeout(10.0)
+    sock.connect(f"/tmp/.X11-unix/X{disp_num}")
+    pad_n = (-len(auth_name)) % 4
+    pad_d = (-len(auth_data)) % 4
+    req = (
+        struct.pack("<BBHHHHH", ord("l"), 0, 11, 0, len(auth_name), len(auth_data), 0)
+        + auth_name + (b"\x00" * pad_n)
+        + auth_data + (b"\x00" * pad_d)
+    )
+    sock.sendall(req)
+    hdr = recv_exact(sock, 8)
+    status, reason_len, _maj, _min, extra_words = struct.unpack("<BBHHH", hdr)
+    payload = recv_exact(sock, extra_words * 4)
+    return sock, status, reason_len, payload
 
 assert os.getuid() == 20001, f"expected uid 20001, got {os.getuid()}"
 status = open("/proc/self/status", encoding="utf-8").read()
@@ -304,9 +359,14 @@ assert wl_disp and os.path.exists(os.path.join(xdg, wl_disp)), f"missing WAYLAND
 
 rt1 = os.environ["GIZLET_RUNTIME_1"]
 rootfs = sys.argv[1]
-loader = os.path.join(rt1, "lib", "ld-linux-aarch64.so.1")
+app_ld = os.environ.get("LD_LIBRARY_PATH", "")
+rt1_lib = os.path.join(rt1, "lib")
+assert rt1_lib not in app_ld.split(":"), f"LD_LIBRARY_PATH must not contain {rt1_lib}: {app_ld}"
+
+# Run wayland-info the same way gizlet-run does: Runtime 1 lib/ first, then app LD_LIBRARY_PATH.
+loader = os.path.join(rt1_lib, "ld-linux-aarch64.so.1")
 wl_info = subprocess.check_output(
-    [loader, "--library-path", os.environ["LD_LIBRARY_PATH"], os.path.join(rootfs, "usr/bin/wayland-info")],
+    [loader, "--library-path", f"{rt1_lib}:{app_ld}", os.path.join(rootfs, "usr/bin/wayland-info")],
     text=True,
 )
 assert "interface: 'wl_compositor'" in wl_info, wl_info
@@ -320,62 +380,47 @@ assert xauth and os.path.isfile(xauth), f"missing XAUTHORITY {xauth!r}"
 xauth_mode = stat.S_IMODE(os.stat(xauth).st_mode)
 assert xauth_mode == 0o600, f"expected XAUTHORITY mode 0600, got {oct(xauth_mode)}"
 
-# Connect via libX11.so.6 (triggers Weston lazy Xwayland spawn) and create/map a window.
-libx11 = ctypes.CDLL("libX11.so.6")
-libx11.XOpenDisplay.argtypes = [ctypes.c_char_p]
-libx11.XOpenDisplay.restype = ctypes.c_void_p
-libx11.XDefaultScreen.argtypes = [ctypes.c_void_p]
-libx11.XDefaultScreen.restype = ctypes.c_int
-libx11.XDisplayWidth.argtypes = [ctypes.c_void_p, ctypes.c_int]
-libx11.XDisplayWidth.restype = ctypes.c_int
-libx11.XDisplayHeight.argtypes = [ctypes.c_void_p, ctypes.c_int]
-libx11.XDisplayHeight.restype = ctypes.c_int
-libx11.XRootWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
-libx11.XRootWindow.restype = ctypes.c_ulong
-libx11.XCreateSimpleWindow.argtypes = [
-    ctypes.c_void_p, ctypes.c_ulong,
-    ctypes.c_int, ctypes.c_int, ctypes.c_uint, ctypes.c_uint,
-    ctypes.c_uint, ctypes.c_ulong, ctypes.c_ulong,
-]
-libx11.XCreateSimpleWindow.restype = ctypes.c_ulong
-libx11.XMapWindow.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
-libx11.XSync.argtypes = [ctypes.c_void_p, ctypes.c_int]
-libx11.XDestroyWindow.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
-libx11.XCloseDisplay.argtypes = [ctypes.c_void_p]
-
-dpy = libx11.XOpenDisplay(x_disp.encode("utf-8"))
-if not dpy:
-    import glob
+# Connect over /tmp/.X11-unix/X<N> with the MIT-MAGIC-COOKIE-1 from XAUTHORITY
+# (triggers lazy Xwayland + xkbcomp spawn across host glibc 2.36 / Runtime 1 glibc 2.43),
+# verify 640x480 screen dimensions, and create/map/sync/destroy a real X11 window.
+auth_name, auth_data = read_xauth_cookie(xauth)
+assert auth_name == b"MIT-MAGIC-COOKIE-1" and len(auth_data) == 16
+try:
+    sock, xstatus, rlen, payload = x11_connect(x_disp, auth_name, auth_data)
+except Exception:
     for lf in sorted(glob.glob(os.path.join(xdg, "westonwrap", "session-*", "*.log"))):
         print(f"--- {lf} ---", file=sys.stderr)
         print(open(lf, errors="replace").read(), file=sys.stderr)
-assert dpy, f"XOpenDisplay({x_disp!r}) failed"
-scr = libx11.XDefaultScreen(dpy)
-w = libx11.XDisplayWidth(dpy, scr)
-h = libx11.XDisplayHeight(dpy, scr)
-assert (w, h) == (640, 480), f"expected 640x480 XWayland display, got {w}x{h}"
-root_win = libx11.XRootWindow(dpy, scr)
-win = libx11.XCreateSimpleWindow(dpy, root_win, 0, 0, 320, 240, 0, 0, 0)
-assert win != 0, "XCreateSimpleWindow failed"
-libx11.XMapWindow(dpy, win)
-libx11.XSync(dpy, 0)
-libx11.XDestroyWindow(dpy, win)
-libx11.XCloseDisplay(dpy)
+    raise
+if xstatus != 1:
+    for lf in sorted(glob.glob(os.path.join(xdg, "westonwrap", "session-*", "*.log"))):
+        print(f"--- {lf} ---", file=sys.stderr)
+        print(open(lf, errors="replace").read(), file=sys.stderr)
+    raise AssertionError(f"X11 Setup failed (status={xstatus}): {payload[:rlen]!r}")
 
-# Verify an unauthenticated X11 client (missing XAUTHORITY) is rejected.
-unauth_env = dict(os.environ)
-unauth_env["XAUTHORITY"] = "/nonexistent/xauth"
-unauth = subprocess.run(
-    [
-        sys.executable,
-        "-c",
-        "import ctypes, os, sys; lib=ctypes.CDLL('libX11.so.6'); lib.XOpenDisplay.restype=ctypes.c_void_p; "
-        "sys.exit(0 if not lib.XOpenDisplay(os.environ['DISPLAY'].encode()) else 1)",
-    ],
-    env=unauth_env,
-    capture_output=True,
+_rel, rid_base, _rid_mask, _mbuf, vendor_len, _max_req, num_screens, num_formats = struct.unpack_from("<IIIIHHBB", payload, 0)
+assert num_screens >= 1, f"expected >= 1 screen, got {num_screens}"
+screen_off = 32 + vendor_len + ((-vendor_len) % 4) + num_formats * 8
+root_win, _cmap, _wp, _bp, _imask, w, h = struct.unpack_from("<IIIIIHH", payload, screen_off)
+assert (w, h) == (640, 480), f"expected 640x480 XWayland display, got {w}x{h}"
+
+wid = rid_base + 1
+sock.sendall(
+    struct.pack("<BBHIIhhhhHHII", 1, 0, 8, wid, root_win, 0, 0, 320, 240, 0, 0, 0, 0)
+    + struct.pack("<BBHI", 8, 0, 2, wid)
+    + struct.pack("<BBH", 43, 0, 1)
 )
-assert unauth.returncode == 0, "unauthenticated X11 client unexpectedly connected"
+sync_reply = recv_exact(sock, 32)
+assert sync_reply[0] == 1, f"unexpected X11 reply/error after MapWindow: {sync_reply!r}"
+sock.sendall(struct.pack("<BBHI", 4, 0, 2, wid) + struct.pack("<BBH", 43, 0, 1))
+destroy_reply = recv_exact(sock, 32)
+assert destroy_reply[0] == 1, f"unexpected X11 reply/error after DestroyWindow: {destroy_reply!r}"
+sock.close()
+
+# Verify an unauthenticated X11 client (no cookie) is rejected.
+unauth_sock, unauth_status, _, _ = x11_connect(x_disp)
+unauth_sock.close()
+assert unauth_status == 0, f"unauthenticated X11 client unexpectedly got status={unauth_status}"
 print(f"XWayland X11 probe OK: DISPLAY={x_disp} ({w}x{h}), MIT-MAGIC-COOKIE-1 auth enforced")
 PY
 chmod 0755 "$x11_probe"
@@ -395,13 +440,49 @@ os.execvp(sys.argv[1], sys.argv[1:])
     APP_PROBE_VAR=hello_weston python3 "$x11_probe" "$rootfs"
 assert_no_lingering_procs "after westonwrap 4-arg probe"
 
-echo "=== 5. westonwrap.sh exit code propagation & WRAPPED_LIBRARY_PATH isolation ==="
+echo "=== 4b. westonwrap.sh gizlet-run style wrapper + desktop shell across glibc ==="
+mock_gizlet_run="$work/mock-gizlet-run"
+cat > "$mock_gizlet_run" <<'SH'
+#!/bin/sh
+# Host-linked /bin/sh simulating Runtime 1's bin/gizlet-run:
+# must start without SIGBUS (no $RT1/lib in LD_LIBRARY_PATH) and prepend
+# $RT1/lib ahead of caller LD_LIBRARY_PATH when invoking $RT1_LOADER.
+set -eu
+rt1=$GIZLET_RUNTIME_1
+case ":${LD_LIBRARY_PATH:-}:" in
+    *":$rt1/lib:"*) echo "FAIL: $rt1/lib leaked into gizlet-run LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >&2; exit 21 ;;
+esac
+libpath="$rt1/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$rt1/lib/ld-linux-aarch64.so.1" --library-path "$libpath" "$@"
+SH
+chmod 0755 "$mock_gizlet_run"
+
+wl_desktop_out=$(env -i \
+    PATH="/usr/sbin:/usr/bin:/sbin:/bin" \
+    GIZLET_RUNTIME_1="$rt1" \
+    GIZLET_SAVE_DIR="$save_dir" \
+    WRAPPED_LIBRARY_PATH="/custom/runner/lib" \
+    python3 -c '
+import ctypes, os, sys
+os.setgroups([]); os.setgid(20001); os.setuid(20001)
+assert ctypes.CDLL(None, use_errno=True).prctl(38, 1, 0, 0, 0) == 0
+os.execvp(sys.argv[1], sys.argv[1:])
+' "$rootfs/westonwrap.sh" headless noop desktop system \
+    "$mock_gizlet_run" "$rootfs/usr/bin/wayland-info")
+printf '%s\n' "$wl_desktop_out" | grep -q "interface: 'wl_compositor'"
+printf '%s\n' "$wl_desktop_out" | grep -q "interface: 'xdg_wm_base'"
+assert_no_lingering_procs "after gizlet-run + desktop shell probe"
+echo "gizlet-run + desktop shell cross-glibc probe OK"
+
+echo "=== 5. westonwrap.sh exit code propagation & WRAPPED_LIBRARY_PATH / WRAPPED_PRELOAD isolation ==="
 set +e
 env -i \
     PATH="/usr/sbin:/usr/bin:/sbin:/bin" \
     GIZLET_RUNTIME_1="$rt1" \
     GIZLET_SAVE_DIR="$save_dir" \
+    LD_LIBRARY_PATH="/caller/priority/libs" \
     WRAPPED_LIBRARY_PATH="/custom/game/libs" \
+    WRAPPED_PRELOAD="/nonexistent/app-only-preload.so" \
     python3 -c '
 import ctypes, os, sys
 os.setgroups([]); os.setgid(20001); os.setuid(20001)
@@ -409,8 +490,11 @@ assert ctypes.CDLL(None, use_errno=True).prctl(38, 1, 0, 0, 0) == 0
 os.execvp(sys.argv[1], sys.argv[1:])
 ' "$rootfs/westonwrap.sh" headless noop kiosk crusty_x11egl \
     LD_PRELOAD= /bin/sh -c '
+        case ":$LD_LIBRARY_PATH:" in
+            *":'"$rt1"'/lib:"*) echo "unexpected Runtime 1 lib in LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >&2; exit 8 ;;
+        esac
         case "$LD_LIBRARY_PATH" in
-            "'"$rt1"'/lib:/custom/game/libs:"*) ;;
+            "/custom/game/libs:/caller/priority/libs:'"$rootfs"'/usr/lib/aarch64-linux-gnu/weston:"*) ;;
             *) echo "unexpected LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >&2; exit 9 ;;
         esac
         [ -z "${LD_PRELOAD:-}" ] || { echo "expected empty LD_PRELOAD" >&2; exit 10; }
@@ -473,20 +557,41 @@ sig_ready="$save_dir/sig-ready"
 rm -f "$sig_ready"
 sig_child="$work/sig-child.py"
 cat > "$sig_child" <<'PY'
-import ctypes, os, pathlib, sys, time
+import glob, os, pathlib, socket, struct, sys, time
 
 rootfs, marker = sys.argv[1], sys.argv[2]
+xdg = os.environ.get("XDG_RUNTIME_DIR", "")
 x_disp = os.environ["DISPLAY"]
-libx11 = ctypes.CDLL("libX11.so.6")
-libx11.XOpenDisplay.argtypes = [ctypes.c_char_p]
-libx11.XOpenDisplay.restype = ctypes.c_void_p
-dpy = libx11.XOpenDisplay(x_disp.encode("utf-8"))
-if not dpy:
-    import glob
+xauth = open(os.environ["XAUTHORITY"], "rb").read()
+pos = 2
+addr_len, = struct.unpack_from(">H", xauth, pos); pos += 2 + addr_len
+num_len, = struct.unpack_from(">H", xauth, pos); pos += 2 + num_len
+name_len, = struct.unpack_from(">H", xauth, pos); pos += 2
+auth_name = xauth[pos:pos + name_len]; pos += name_len
+cookie_len, = struct.unpack_from(">H", xauth, pos); pos += 2
+auth_data = xauth[pos:pos + cookie_len]
+
+disp_num = x_disp.lstrip(":").split(".", 1)[0]
+sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+sock.settimeout(10.0)
+sock.connect(f"/tmp/.X11-unix/X{disp_num}")
+req = (
+    struct.pack("<BBHHHHH", ord("l"), 0, 11, 0, len(auth_name), len(auth_data), 0)
+    + auth_name + (b"\x00" * ((-len(auth_name)) % 4))
+    + auth_data + (b"\x00" * ((-len(auth_data)) % 4))
+)
+sock.sendall(req)
+hdr = bytearray()
+while len(hdr) < 8:
+    chunk = sock.recv(8 - len(hdr))
+    if not chunk:
+        break
+    hdr.extend(chunk)
+if len(hdr) < 8 or hdr[0] != 1:
     for lf in sorted(glob.glob(os.path.join(xdg, "westonwrap", "session-*", "*.log"))):
         print(f"--- {lf} ---", file=sys.stderr)
         print(open(lf, errors="replace").read(), file=sys.stderr)
-assert dpy, f"XOpenDisplay({x_disp!r}) failed"
+    raise AssertionError(f"X11 Setup on {x_disp!r} failed: hdr={hdr!r}")
 pathlib.Path(marker).write_text("ready\n", encoding="utf-8")
 time.sleep(30)
 PY

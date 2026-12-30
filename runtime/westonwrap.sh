@@ -513,11 +513,11 @@ _q_xkbcomp=$(sh_quote "$WESTON_DIR/usr/bin/xkbcomp")
 _q_data=$(sh_quote "$WESTON_DIR/usr/share/weston")
 {
     printf '#!/bin/sh\n'
-    printf 'export LD_LIBRARY_PATH=%s\n' "$_q_ld"
     if [ -n "$RT1_LOADER" ]; then
         _q_loader=$(sh_quote "$RT1_LOADER")
         printf 'exec %s --library-path %s %s "$@"\n' "$_q_loader" "$_q_ld" "$_q_xkbcomp"
     else
+        printf 'export LD_LIBRARY_PATH=%s\n' "$_q_ld"
         printf 'exec %s "$@"\n' "$_q_xkbcomp"
     fi
 } > "$SESSION_BIN/xkbcomp"
@@ -525,7 +525,6 @@ chmod 0700 "$SESSION_BIN/xkbcomp"
 
 {
     printf '#!/bin/sh\n'
-    printf 'export LD_LIBRARY_PATH=%s\n' "$_q_ld"
     printf 'export PATH=%s:%s:"$PATH"\n' "$_q_sess_bin" "$_q_bin_dir"
     printf 'export XKB_CONFIG_ROOT=%s\n' "$_q_xkb"
     printf 'export XLOCALEDIR=%s\n' "$_q_xloc"
@@ -535,6 +534,7 @@ chmod 0700 "$SESSION_BIN/xkbcomp"
         printf 'exec %s --library-path %s %s "$@" -auth %s -xkbdir %s\n' \
             "$_q_loader" "$_q_ld" "$_q_xw" "$_q_xauth" "$_q_xkb"
     else
+        printf 'export LD_LIBRARY_PATH=%s\n' "$_q_ld"
         printf 'exec %s "$@" -auth %s -xkbdir %s\n' "$_q_xw" "$_q_xauth" "$_q_xkb"
     fi
 } > "$XWAYLAND_WRAPPER"
@@ -544,12 +544,12 @@ if [ -x "$WESTON_DIR/usr/libexec/weston-desktop-shell" ]; then
     _q_ds=$(sh_quote "$WESTON_DIR/usr/libexec/weston-desktop-shell")
     {
         printf '#!/bin/sh\n'
-        printf 'export LD_LIBRARY_PATH=%s\n' "$_q_ld"
         printf 'export WESTON_DATA_DIR=%s\n' "$_q_data"
         if [ -n "$RT1_LOADER" ]; then
             _q_loader=$(sh_quote "$RT1_LOADER")
             printf 'exec %s --library-path %s %s "$@"\n' "$_q_loader" "$_q_ld" "$_q_ds"
         else
+            printf 'export LD_LIBRARY_PATH=%s\n' "$_q_ld"
             printf 'exec %s "$@"\n' "$_q_ds"
         fi
     } > "$DESKTOP_SHELL_WRAPPER"
@@ -721,7 +721,6 @@ start_weston_once() {
 
     if [ -n "$RT1_LOADER" ]; then
         $_setsid_prefix env \
-            LD_LIBRARY_PATH="$WESTON_LD_PATH" \
             WESTON_MODULE_MAP="$MODULE_MAP" \
             WESTON_DATA_DIR="$WESTON_DIR/usr/share/weston" \
             WESTON_CONFIG_FILE="$SESSION_INI" \
@@ -889,17 +888,20 @@ if [ "$HAS_CMD" -eq 0 ]; then
 fi
 
 # Assemble app-only library/preload/PATH environment (honoring WRAPPED_* PortMaster vars).
-# Keep Runtime 1 first so glibc, Mesa EGL/GLES/GBM/DRM, ALSA, and SDL2 always resolve
-# from Runtime 1, while gl4es and WRAPPED_LIBRARY_PATH take precedence over westonpack libs.
-_app_mid="$WESTON_PLUGINS:$LIBWESTON_PLUGINS:$WESTON_LIB"
+# Never inject $RT1/lib into LD_LIBRARY_PATH: on a Gizlet OS host (trixie glibc 2.41 vs
+# Runtime 1 forky glibc 2.43), exporting $RT1/lib crashes host binaries (setsid, env,
+# /bin/sh, gizlet-run) with SIGBUS. gizlet-run prepends [drivers/g31/lib:]$RT1/lib via
+# $RT1_LOADER --library-path, while runtime-pm already places $RT1/lib first in the
+# caller's LD_LIBRARY_PATH, which stays ahead of westonpack libs here.
+APP_LD_LIBRARY_PATH="$WESTON_PLUGINS:$LIBWESTON_PLUGINS:$WESTON_LIB"
 if [ -n "${LD_LIBRARY_PATH:-}" ]; then
-    _app_mid="$_app_mid:$LD_LIBRARY_PATH"
+    APP_LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$APP_LD_LIBRARY_PATH"
 fi
 if [ -n "${WRAPPED_LIBRARY_PATH_PANFROST:-}" ]; then
-    _app_mid="$WRAPPED_LIBRARY_PATH_PANFROST:$_app_mid"
+    APP_LD_LIBRARY_PATH="$WRAPPED_LIBRARY_PATH_PANFROST:$APP_LD_LIBRARY_PATH"
 fi
 if [ -n "${WRAPPED_LIBRARY_PATH:-}" ]; then
-    _app_mid="$WRAPPED_LIBRARY_PATH:$_app_mid"
+    APP_LD_LIBRARY_PATH="$WRAPPED_LIBRARY_PATH:$APP_LD_LIBRARY_PATH"
 fi
 
 APP_PATH="$WESTON_DIR/usr/bin:${PATH:-/usr/bin:/bin}"
@@ -932,25 +934,19 @@ case "$GL_LIB" in
         ;;
     gl4es|crusty_glx_gl4es)
         if [ -d /usr/lib/gl4es ]; then
-            _app_mid="/usr/lib/gl4es:$_app_mid"
+            APP_LD_LIBRARY_PATH="/usr/lib/gl4es:$APP_LD_LIBRARY_PATH"
             APP_LIBGL_ES="${APP_LIBGL_ES:-2}"
             APP_LIBGL_FB="${APP_LIBGL_FB:-3}"
         fi
         ;;
 esac
 
-if [ -d "$RT1/lib" ]; then
-    APP_LD_LIBRARY_PATH="$RT1/lib:$_app_mid"
-else
-    APP_LD_LIBRARY_PATH="$_app_mid"
-fi
-
 # Run the wrapped command in its own process group (when setsid is available)
 # and wait on it so signals trigger our trap and clean up the entire app tree.
-_app_setsid=""
-if command -v setsid >/dev/null 2>&1; then
-    _app_setsid="setsid"
-fi
+# Resolve setsid/env before changing PATH and pass LD_LIBRARY_PATH / LD_PRELOAD
+# through env so host wrapper binaries never load app-only libraries.
+_app_setsid=$(command -v setsid 2>/dev/null || true)
+_app_env=$(command -v env 2>/dev/null || printf '%s' "/usr/bin/env")
 (
     export XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR"
     export WAYLAND_DISPLAY="$WAYLAND_SOCKET"
@@ -958,11 +954,7 @@ fi
         export DISPLAY="$XWAYLAND_DISPLAY"
         export XAUTHORITY="$XAUTH_FILE"
     fi
-    export LD_LIBRARY_PATH="$APP_LD_LIBRARY_PATH"
     export PATH="$APP_PATH"
-    if [ -n "$APP_LD_PRELOAD" ]; then
-        export LD_PRELOAD="$APP_LD_PRELOAD"
-    fi
     export XKB_CONFIG_ROOT="$WESTON_DIR/usr/share/X11/xkb"
     export XLOCALEDIR="$WESTON_DIR/usr/share/X11/locale"
     export XERRORDB="$WESTON_DIR/usr/share/X11/XErrorDB"
@@ -977,7 +969,12 @@ fi
     [ -n "$APP_MESA_OVERRIDE" ] && export MESA_LOADER_DRIVER_OVERRIDE="$APP_MESA_OVERRIDE"
     [ -n "$APP_LIBGL_ES" ] && export LIBGL_ES="$APP_LIBGL_ES"
     [ -n "$APP_LIBGL_FB" ] && export LIBGL_FB="$APP_LIBGL_FB"
-    exec $_app_setsid env "$@"
+    [ "${1:-}" = "--" ] && shift
+    [ -n "$APP_LD_PRELOAD" ] && set -- LD_PRELOAD="$APP_LD_PRELOAD" "$@"
+    set -- LD_LIBRARY_PATH="$APP_LD_LIBRARY_PATH" "$@"
+    set -- "$_app_env" "$@"
+    [ -n "$_app_setsid" ] && set -- "$_app_setsid" "$@"
+    exec "$@"
 ) &
 APP_PID=$!
 if [ -n "$_app_setsid" ]; then
