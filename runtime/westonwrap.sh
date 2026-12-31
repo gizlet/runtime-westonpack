@@ -405,7 +405,12 @@ done
 
 init_runtime_dirs
 
-RT1="${GIZLET_RUNTIME_1:-/data/device/runtime/1}"
+# RT1 resolution: a caller may export GIZLET_RUNTIME_1 pointing at a glibc-stripped
+# shim (so that host binaries launched with the exported LD_LIBRARY_PATH stay on the
+# host libc and avoid the trixie-2.41 vs forky-2.43 SIGBUS mismatch), and pass the
+# real Runtime 1 separately via GIZLET_RUNTIME_1_REAL. Prefer _REAL for the
+# --library-path/loader pair below; fall back to GIZLET_RUNTIME_1, then the default.
+RT1="${GIZLET_RUNTIME_1_REAL:-${GIZLET_RUNTIME_1:-/data/device/runtime/1}}"
 WESTON_LIB="$WESTON_DIR/usr/lib/aarch64-linux-gnu"
 WESTON_PLUGINS="$WESTON_LIB/weston"
 LIBWESTON_PLUGINS="$WESTON_LIB/libweston-16"
